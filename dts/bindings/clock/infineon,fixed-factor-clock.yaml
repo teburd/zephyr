@@ -18,6 +18,7 @@ properties:
       path_mux5 : system-clock = <IFX_PATHMUX>
       clk_hf0   : system-clock = <IFX_HF>
       clk_lf    : system-clock = <IFX_LF>
+      clk_bak   : system-clock = <IFX_BAK>
 
   instance:
     type: int
