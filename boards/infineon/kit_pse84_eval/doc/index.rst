@@ -169,6 +169,11 @@ applications are:
 - **CLK_HF0:** 200 MHz, CM33 core and system clock
 - **CLK_HF1:** 400 MHz, CM55 core
 
+On the ``m33/ns`` target the clock sources, DPLLs and high-frequency clocks
+are configured by TF-M. TF-M takes these settings from the ``m33/ns``
+devicetree (``kit_pse84_eval_m33_ns.dts``), so clock changes are made in that
+file or in an overlay. Invalid combinations fail the build.
+
 Programming and Debugging
 *************************
 
