@@ -52,7 +52,7 @@
 };
 
 uart4: &scb4 {
-	compatible = "infineon,uart";
+	compatible = "infineon,scb-uart";
 
 	current-speed = <115200>;
 

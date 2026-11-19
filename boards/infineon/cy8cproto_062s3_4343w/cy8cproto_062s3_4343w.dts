@@ -32,7 +32,7 @@
 };
 
 uart1: &scb1 {
-	compatible = "infineon,uart";
+	compatible = "infineon,scb-uart";
 	current-speed = <115200>;
 
 	pinctrl-0 = <&p10_1_scb1_uart_tx &p10_0_scb1_uart_rx>;
@@ -48,7 +48,7 @@ uart1: &scb1 {
  * below are kept as disabled hardware-reference scaffolding only.
  */
 uart2: &scb2 {
-	compatible = "infineon,uart";
+	compatible = "infineon,scb-uart";
 
 	/* The UART bus speed (current_speed) for zephyr_bt_uart should be the same
 	 * as the default baudrate defined in CYW43xx firmware (default 115200).

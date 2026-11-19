@@ -1,6 +1,8 @@
 /*
  * Copyright (c) 2022 Cypress Semiconductor Corporation (an Infineon company) or
  * an affiliate of Cypress Semiconductor Corporation
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -10,7 +12,7 @@
  *
  */
 
-#define DT_DRV_COMPAT infineon_uart
+#define DT_DRV_COMPAT infineon_scb_uart
 
 #include <zephyr/drivers/uart.h>
 #include <zephyr/drivers/pinctrl.h>
@@ -1198,13 +1200,13 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 #define IRQ_INFO(n) .irq_priority = DT_INST_IRQ(n, priority)};
 #endif
 
-#define INFINEON_CAT1_UART_INIT(n)                                                                 \
+#define INFINEON_CAT1_UART_INIT(n, t)                                                              \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
-	static struct ifx_cat1_uart_data ifx_cat1_uart##n##_data = {                               \
+	static struct ifx_cat1_uart_data ifx_cat1_uart_##t##_##n##_data = {                        \
 		UART_DMA_CHANNEL(n, tx, MEMORY_TO_PERIPHERAL, 1, 1)                                \
 			UART_DMA_CHANNEL(n, rx, PERIPHERAL_TO_MEMORY, 1, 1)};                      \
                                                                                                    \
-	static const struct ifx_cat1_uart_config ifx_cat1_uart##n##_cfg = {                        \
+	static const struct ifx_cat1_uart_config ifx_cat1_uart_##t##_##n##_cfg = {                 \
 		.dt_cfg.baudrate = DT_INST_PROP(n, current_speed),                                 \
 		.dt_cfg.parity = DT_INST_ENUM_IDX(n, parity),                                      \
 		.dt_cfg.stop_bits = DT_INST_ENUM_IDX(n, stop_bits),                                \
@@ -1214,8 +1216,22 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 		.reg_addr = (CySCB_Type *)DT_INST_REG_ADDR(n),                                     \
 		IRQ_INFO(n)                                                                        \
                                                                                                    \
-	DEVICE_DT_INST_DEFINE(n, ifx_cat1_uart_init, NULL, &ifx_cat1_uart##n##_data,               \
-			      &ifx_cat1_uart##n##_cfg, PRE_KERNEL_1, CONFIG_SERIAL_INIT_PRIORITY,  \
-			      &ifx_cat1_uart_driver_api);
+			DEVICE_DT_INST_DEFINE(                                                     \
+				n, ifx_cat1_uart_init, NULL, &ifx_cat1_uart_##t##_##n##_data,      \
+				&ifx_cat1_uart_##t##_##n##_cfg, PRE_KERNEL_1,                      \
+				CONFIG_SERIAL_INIT_PRIORITY, &ifx_cat1_uart_driver_api);
 
-DT_INST_FOREACH_STATUS_OKAY(INFINEON_CAT1_UART_INIT)
+DT_INST_FOREACH_STATUS_OKAY_VARGS(INFINEON_CAT1_UART_INIT, scb)
+
+/*
+ * The "infineon,uart" compatible is deprecated. Keep instantiating it so that
+ * out-of-tree boards which have not migrated yet still work. Instance
+ * numbering restarts per compatible, hence the token passed to
+ * INFINEON_CAT1_UART_INIT() to keep symbol names distinct.
+ */
+#ifdef CONFIG_UART_INFINEON_DEPRECATED_COMPAT
+#warning "devicetree: 'infineon,uart' is deprecated, use 'infineon,scb-uart'"
+#endif
+#undef DT_DRV_COMPAT
+#define DT_DRV_COMPAT infineon_uart
+DT_INST_FOREACH_STATUS_OKAY_VARGS(INFINEON_CAT1_UART_INIT, dep)

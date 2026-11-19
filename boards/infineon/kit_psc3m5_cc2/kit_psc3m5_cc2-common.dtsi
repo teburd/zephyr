@@ -123,7 +123,7 @@
 
 /* Console UART on SCB1, routed to the debug probe's virtual COM port. */
 uart1: &scb1 {
-	compatible = "infineon,uart";
+	compatible = "infineon,scb-uart";
 	current-speed = <115200>;
 
 	clocks = <&peri0_group4_8bit_0>;

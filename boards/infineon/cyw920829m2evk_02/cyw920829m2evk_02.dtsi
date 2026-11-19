@@ -27,7 +27,7 @@
 };
 
 uart2: &scb2 {
-	compatible = "infineon,uart";
+	compatible = "infineon,scb-uart";
 	current-speed = <115200>;
 	hw-flow-control;
 

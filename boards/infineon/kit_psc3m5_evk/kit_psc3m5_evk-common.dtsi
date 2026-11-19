@@ -131,7 +131,7 @@
 };
 
 uart3: &scb3 {
-	compatible = "infineon,uart";
+	compatible = "infineon,scb-uart";
 	current-speed = <115200>;
 
 	clocks = <&peri0_group4_8bit_0>;
