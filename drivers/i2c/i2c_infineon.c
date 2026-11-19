@@ -1,6 +1,8 @@
 /*
  * Copyright (c) 2023 Cypress Semiconductor Corporation (an Infineon company) or
  * an affiliate of Cypress Semiconductor Corporation
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -9,7 +11,7 @@
  * @brief I2C driver for Infineon CAT1 MCU family.
  */
 
-#define DT_DRV_COMPAT infineon_i2c
+#define DT_DRV_COMPAT infineon_scb_i2c
 
 #include <zephyr/drivers/i2c.h>
 #include <zephyr/drivers/pinctrl.h>
@@ -479,20 +481,33 @@ static DEVICE_API(i2c, i2c_cat1_driver_api) = {
 };
 
 /* Macros for I2C instance declaration */
-#define INFINEON_CAT1_I2C_INIT(n)                                                                  \
+#define INFINEON_CAT1_I2C_INIT(n, t)                                                               \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
                                                                                                    \
-	static struct ifx_cat1_i2c_data ifx_cat1_i2c_data##n;                                      \
+	static struct ifx_cat1_i2c_data ifx_cat1_i2c_data_##t##_##n;                               \
                                                                                                    \
-	static const struct ifx_cat1_i2c_config i2c_cat1_cfg_##n = {                               \
+	static const struct ifx_cat1_i2c_config i2c_cat1_cfg_##t##_##n = {                         \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(n),                                         \
 		.controller_frequency = DT_INST_PROP_OR(n, clock_frequency, 100000),               \
 		.reg_addr = (CySCB_Type *)DT_INST_REG_ADDR(n),                                     \
 		.irq_priority = DT_INST_IRQ(n, priority),                                          \
 	};                                                                                         \
                                                                                                    \
-	I2C_DEVICE_DT_INST_DEFINE(n, ifx_cat1_i2c_init, NULL, &ifx_cat1_i2c_data##n,               \
-				  &i2c_cat1_cfg_##n, POST_KERNEL,                                  \
-				  CONFIG_I2C_INIT_PRIORITY, &i2c_cat1_driver_api);
+	I2C_DEVICE_DT_INST_DEFINE(n, ifx_cat1_i2c_init, NULL, &ifx_cat1_i2c_data_##t##_##n,        \
+				  &i2c_cat1_cfg_##t##_##n, POST_KERNEL, CONFIG_I2C_INIT_PRIORITY,  \
+				  &i2c_cat1_driver_api);
 
-DT_INST_FOREACH_STATUS_OKAY(INFINEON_CAT1_I2C_INIT)
+DT_INST_FOREACH_STATUS_OKAY_VARGS(INFINEON_CAT1_I2C_INIT, scb)
+
+/*
+ * The "infineon,i2c" compatible is deprecated. Keep instantiating it so that
+ * out-of-tree boards which have not migrated yet still work. Instance
+ * numbering restarts per compatible, hence the token passed to
+ * INFINEON_CAT1_I2C_INIT() to keep symbol names distinct.
+ */
+#ifdef CONFIG_I2C_INFINEON_DEPRECATED_COMPAT
+#warning "devicetree: 'infineon,i2c' is deprecated, use 'infineon,scb-i2c'"
+#endif
+#undef DT_DRV_COMPAT
+#define DT_DRV_COMPAT infineon_i2c
+DT_INST_FOREACH_STATUS_OKAY_VARGS(INFINEON_CAT1_I2C_INIT, dep)

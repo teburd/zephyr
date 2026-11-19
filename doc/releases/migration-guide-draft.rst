@@ -413,6 +413,33 @@ Flash
   :kconfig:option:`CONFIG_ESP32_FLASH_ENCRYPTION`, defined by the ESP32 flash driver. The old name
   is kept as a deprecated option and will be removed in a future release.
 
+I2C
+===
+
+* The devicetree compatible ``infineon,i2c`` has been renamed to :dtcompatible:`infineon,scb-i2c`,
+  so that the name says which Infineon hardware block the binding describes. The Serial
+  Communication Block (SCB) can be configured as a UART, an I2C or a SPI controller, and the
+  old names did not distinguish it from Infineon's other controllers of the same kind.
+
+  The old compatible still selects the same driver, but it is deprecated and will be removed
+  in a future release. Out-of-tree boards should replace it:
+
+  .. code-block:: devicetree
+
+     i2c3: &scb3 {
+             compatible = "infineon,scb-i2c";
+     };
+
+  Replace the old compatible rather than adding the new one alongside it. A node is
+  instantiated once per compatible it declares, so listing both would make the driver create
+  two devices for the node and the build would fail on duplicate symbols.
+
+  A board that still uses ``infineon,i2c`` selects the hidden
+  ``I2C_INFINEON_DEPRECATED_COMPAT`` Kconfig symbol, which raises a build warning naming the
+  replacement compatible. Anything keyed off
+  :kconfig:option:`DT_HAS_INFINEON_I2C_ENABLED` must use
+  :kconfig:option:`DT_HAS_INFINEON_SCB_I2C_ENABLED` instead.
+
 I2S
 ===
 

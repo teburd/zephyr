@@ -35,7 +35,7 @@ uart1: &scb1 {
  * peripheral may share it.
  */
 i2c0: &scb0 {
-	compatible = "infineon,i2c";
+	compatible = "infineon,scb-i2c";
 	#address-cells = <1>;
 	#size-cells = <0>;
 

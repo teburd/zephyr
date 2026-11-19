@@ -72,7 +72,7 @@ uart2: &scb2 {
 };
 
 i2c0: &scb0 {
-	compatible = "infineon,i2c";
+	compatible = "infineon,scb-i2c";
 	#address-cells = <1>;
 	#size-cells = <0>;
 	clocks = <&peri0_group1_16bit_3>;

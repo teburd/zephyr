@@ -9,7 +9,7 @@
  * @brief I2C driver for the Infineon SCB, built on the PDL.
  */
 
-#define DT_DRV_COMPAT infineon_i2c
+#define DT_DRV_COMPAT infineon_scb_i2c
 
 #include <infineon_kconfig.h>
 
@@ -1611,48 +1611,62 @@ static DEVICE_API(i2c, i2c_infineon_driver_api) = {
 #define I2C_INFINEON_SDA_INIT(n)
 #endif /* CONFIG_I2C_INFINEON_BUS_RECOVERY */
 
-#define I2C_INFINEON_INIT_FUNC(n)                                                                  \
-	static void i2c_infineon_irq_config_func_##n(const struct device *dev)                     \
+#define I2C_INFINEON_INIT_FUNC(n, t)                                                               \
+	static void i2c_infineon_irq_config_func_##t##_##n(const struct device *dev)               \
 	{                                                                                          \
 		IRQ_CONNECT(DT_INST_IRQN(n), DT_INST_IRQ(n, priority), i2c_infineon_isr_handler,   \
 			    DEVICE_DT_INST_GET(n), 0);                                             \
 	}
 
 /* Macros for I2C instance declaration */
-#define I2C_INFINEON_INIT(n)                                                                       \
+#define I2C_INFINEON_INIT(n, t)                                                                    \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
                                                                                                    \
-	static void i2c_infineon_handle_events_func_##n(uint32_t event)                            \
+	static void i2c_infineon_handle_events_func_##t##_##n(uint32_t event)                      \
 	{                                                                                          \
 		i2c_infineon_cb_wrapper(DEVICE_DT_INST_GET(n), event);                             \
 	}                                                                                          \
                                                                                                    \
-	I2C_INFINEON_INIT_FUNC(n)                                                                  \
+	I2C_INFINEON_INIT_FUNC(n, t)                                                               \
                                                                                                    \
-	static const struct i2c_infineon_config i2c_infineon_cfg_##n = {                           \
+	static const struct i2c_infineon_config i2c_infineon_cfg_##t##_##n = {                     \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(n),                                         \
 		.controller_frequency = DT_INST_PROP_OR(n, clock_frequency, 100000),               \
 		.base = (CySCB_Type *)DT_INST_REG_ADDR(n),                                         \
 		.irq_priority = DT_INST_IRQ(n, priority),                                          \
 		.irq_num = DT_INST_IRQN(n),                                                        \
 		.clk_dst = DT_INST_PROP(n, clk_dst),                                               \
-		.irq_config_func = i2c_infineon_irq_config_func_##n,                               \
-		.i2c_handle_events_func = i2c_infineon_handle_events_func_##n,                     \
+		.irq_config_func = i2c_infineon_irq_config_func_##t##_##n,                         \
+		.i2c_handle_events_func = i2c_infineon_handle_events_func_##t##_##n,               \
 		.transfer_timeout = I2C_DT_INST_TRANSFER_TIMEOUT(n),                               \
 		I2C_INFINEON_CLOCK_GET(n)                                                          \
 		I2C_INFINEON_SCL_INIT(n) I2C_INFINEON_SDA_INIT(n)};                                \
                                                                                                    \
-	static struct i2c_infineon_data i2c_infineon_data_##n = {                                  \
+	static struct i2c_infineon_data i2c_infineon_data_##t##_##n = {                            \
 		.i2c_deep_sleep_param = {(CySCB_Type *)DT_INST_REG_ADDR(n), NULL},                 \
 		.i2c_deep_sleep = {&Cy_SCB_I2C_DeepSleepCallback, CY_SYSPM_DEEPSLEEP,              \
 				   CY_SYSPM_SKIP_BEFORE_TRANSITION,                                \
-				   &i2c_infineon_data_##n.i2c_deep_sleep_param, NULL, NULL, 1},    \
+				   &i2c_infineon_data_##t##_##n.i2c_deep_sleep_param, NULL, NULL,  \
+				   1},                                                             \
 		I2C_INFINEON_PERI_CLOCK_INIT(n)};                                                  \
                                                                                                    \
 	PM_DEVICE_DT_INST_DEFINE(n, i2c_infineon_pm_action);                                       \
                                                                                                    \
 	I2C_DEVICE_DT_INST_DEFINE(n, i2c_infineon_init, PM_DEVICE_DT_INST_GET(n),                  \
-				  &i2c_infineon_data_##n, &i2c_infineon_cfg_##n, POST_KERNEL,      \
-				  CONFIG_I2C_INIT_PRIORITY, &i2c_infineon_driver_api);
+				  &i2c_infineon_data_##t##_##n, &i2c_infineon_cfg_##t##_##n,       \
+				  POST_KERNEL, CONFIG_I2C_INIT_PRIORITY, &i2c_infineon_driver_api);
 
-DT_INST_FOREACH_STATUS_OKAY(I2C_INFINEON_INIT)
+DT_INST_FOREACH_STATUS_OKAY_VARGS(I2C_INFINEON_INIT, scb)
+
+/*
+ * The "infineon,i2c" compatible is deprecated. Keep instantiating it so that
+ * out-of-tree boards which have not migrated yet still work. Instance
+ * numbering restarts per compatible, hence the token passed to
+ * I2C_INFINEON_INIT() to keep symbol names distinct.
+ */
+#ifdef CONFIG_I2C_INFINEON_DEPRECATED_COMPAT
+#warning "devicetree: 'infineon,i2c' is deprecated, use 'infineon,scb-i2c'"
+#endif
+#undef DT_DRV_COMPAT
+#define DT_DRV_COMPAT infineon_i2c
+DT_INST_FOREACH_STATUS_OKAY_VARGS(I2C_INFINEON_INIT, dep)

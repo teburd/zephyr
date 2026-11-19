@@ -1,85 +1,21 @@
 # Copyright (c) 2023 Cypress Semiconductor Corporation (an Infineon company) or
 # an affiliate of Cypress Semiconductor Corporation
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
 #
 # SPDX-License-Identifier: Apache-2.0
 
 description: |
-  Infineon CAT1 I2C driver
+  Deprecated binding for the Infineon SCB in I2C mode.
 
-  This driver configures the SCB as an I2C device.
+  Use "infineon,scb-i2c" instead. This compatible is kept only so that existing
+  out-of-tree boards keep building, and will be removed in a future release.
+
+  Do not list both compatibles on one node: a node is instantiated once per
+  compatible it declares, so the driver would create two devices for it and the
+  build would fail on duplicate symbols. Replace "infineon,i2c" with
+  "infineon,scb-i2c" rather than adding to it.
 
 compatible: "infineon,i2c"
 
-include: [i2c-controller.yaml, pinctrl-device.yaml, "infineon,scb.yaml"]
-
-properties:
-  reg:
-    type: array
-    required: true
-
-  interrupts:
-    type: array
-    required: true
-
-  pinctrl-0:
-    description: |
-      PORT pin configuration for SCL, SDA signals.
-      We expect that the phandles will reference pinctrl nodes. These
-      nodes will have a nodelabel that matches the Infineon SoC Pinctrl
-      defines and have following
-      format: p<port>_<pin>_<peripheral inst>_<signal>.
-
-      Examples:
-        pinctrl-0 = <&p6_0_scb3_i2c_scl &p6_1_scb3_i2c_sda>;
-    required: true
-
-  pinctrl-names:
-    required: true
-
-  clock-frequency:
-    type: int
-    description: |
-      Frequency that the I2C bus runs
-
-  scl-gpios:
-    type: phandle-array
-    description: |
-      GPIO to which the I2C SCL signal is routed. This is only needed for I2C bus recovery
-      support.
-
-  sda-gpios:
-    type: phandle-array
-    description: |
-      GPIO to which the I2C SDA signal is routed. This is only needed for I2C bus recovery
-      support.
-
-examples:
-  - |
-    /* Example devicetree configuration with vl53l0x Time-of-Flight (ToF)
-       ranging sensor connected on the bus */
-    i2c3: &scb3 {
-        compatible = "infineon,i2c";
-        status = "okay";
-
-        #address-cells = <1>;
-        #size-cells = <0>;
-
-        pinctrl-0 = <&p6_0_scb3_i2c_scl &p6_1_scb3_i2c_sda>;
-        pinctrl-names = "default";
-
-        vl53l0x@29 {
-          compatible = "st,vl53l0x";
-          reg = <0x29>;
-        };
-    };
-
-    /* The associated pinctrl nodes need to be configured as open-drain and input-enable */
-    &p6_0_scb3_i2c_scl {
-      drive-open-drain;
-      input-enable;
-    };
-
-    &p6_1_scb3_i2c_sda {
-      drive-open-drain;
-      input-enable;
-    };
+include: infineon,scb-i2c.yaml
