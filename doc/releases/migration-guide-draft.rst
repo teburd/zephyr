@@ -637,6 +637,30 @@ SPI
   alone for DMA-driven GSPI transfers must enable one of these options, as they otherwise fall
   back to polled transfers.
 
+* The devicetree compatible ``infineon,spi`` has been renamed to :dtcompatible:`infineon,scb-spi`,
+  so that the name says which Infineon hardware block the binding describes. The Serial
+  Communication Block (SCB) can be configured as a UART, an I2C or a SPI controller, and the
+  old names did not distinguish it from Infineon's other controllers of the same kind.
+
+  The old compatible still selects the same driver, but it is deprecated and will be removed
+  in a future release. Out-of-tree boards should replace it:
+
+  .. code-block:: devicetree
+
+     spi1: &scb1 {
+             compatible = "infineon,scb-spi";
+     };
+
+  Replace the old compatible rather than adding the new one alongside it. A node is
+  instantiated once per compatible it declares, so listing both would make the driver create
+  two devices for the node and the build would fail on duplicate symbols.
+
+  A board that still uses ``infineon,spi`` selects the hidden
+  ``SPI_INFINEON_DEPRECATED_COMPAT`` Kconfig symbol, which raises a build warning naming the
+  replacement compatible. Anything keyed off
+  :kconfig:option:`DT_HAS_INFINEON_SPI_ENABLED` must use
+  :kconfig:option:`DT_HAS_INFINEON_SCB_SPI_ENABLED` instead.
+
 Timers
 ======
 

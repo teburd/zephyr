@@ -171,7 +171,7 @@ uart1: &scb1 {
  * The chip select is driven by the SCB rather than as a GPIO.
  */
 spi3: &scb3 {
-	compatible = "infineon,spi";
+	compatible = "infineon,scb-spi";
 
 	#address-cells = <1>;
 	#size-cells = <0>;

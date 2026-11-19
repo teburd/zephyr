@@ -18,7 +18,7 @@
  *   CS   → P16.3 (GPIO, active-low)
  */
 spi1: &scb10 {
-	compatible = "infineon,spi";
+	compatible = "infineon,scb-spi";
 	#address-cells = <1>;
 	#size-cells = <0>;
 

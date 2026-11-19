@@ -1,20 +1,21 @@
 # Copyright (c) 2022 Cypress Semiconductor Corporation (an Infineon company) or
 # an affiliate of Cypress Semiconductor Corporation
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
 #
 # SPDX-License-Identifier: Apache-2.0
 
-description: Infineon CAT1 SPI
+description: |
+  Deprecated binding for the Infineon SCB in SPI mode.
+
+  Use "infineon,scb-spi" instead. This compatible is kept only so that existing
+  out-of-tree boards keep building, and will be removed in a future release.
+
+  Do not list both compatibles on one node: a node is instantiated once per
+  compatible it declares, so the driver would create two devices for it and the
+  build would fail on duplicate symbols. Replace "infineon,spi" with
+  "infineon,scb-spi" rather than adding to it.
 
 compatible: "infineon,spi"
 
-include: [spi-controller.yaml, pinctrl-device.yaml, "infineon,scb.yaml"]
-
-properties:
-  reg:
-    required: true
-
-  interrupts:
-    required: true
-
-  pinctrl-0:
-    required: true
+include: infineon,scb-spi.yaml

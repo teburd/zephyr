@@ -6,7 +6,7 @@
  */
 
 spi1: &scb1 {
-	compatible = "infineon,spi";
+	compatible = "infineon,scb-spi";
 	pinctrl-0 = <&p1_5_scb1_spi_m_mosi &p1_6_scb1_spi_m_miso
 		     &p1_7_scb1_spi_m_clk &p1_3_scb1_spi_m_select0>;
 	pinctrl-names = "default";

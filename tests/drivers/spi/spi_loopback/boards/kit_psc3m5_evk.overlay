@@ -6,7 +6,7 @@
  */
 
 spi1: &scb4 {
-	compatible = "infineon,spi";
+	compatible = "infineon,scb-spi";
 	#address-cells = <1>;
 	#size-cells = <0>;
 

@@ -57,7 +57,7 @@ arduino_i2c: &i2c0 {};
  * enables it and supplies the chip select, normally on D10.
  */
 arduino_spi: &scb2 {
-	compatible = "infineon,spi";
+	compatible = "infineon,scb-spi";
 	#address-cells = <1>;
 	#size-cells = <0>;
 
