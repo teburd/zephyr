@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Infineon Serial Communication Blocks (SCB), MXSCB IP version 4.0.
+
+  Used by: CYW20829.
+
+  SoC nodes for this revision list it ahead of the generic compatible, so that
+  software which does not care about the revision still matches:
+
+      scb0: scb@deadbeef {
+              compatible = "infineon,mxscb-4.0", "infineon,scb";
+      };
+
+  Feature-equivalent to version 3.0, except that
+  ``SPI_CTRL.LATE_MISO_SAMPLE`` is renamed ``SPI_CTRL.LATE_SAMPLE``.
+
+  The revision a part implements is declared by its device header in the
+  hal_infineon module, as CY_IP_<family>_VERSION and _VERSION_MINOR.
+
+  Note that a board claims an SCB for a particular mode by overriding
+  'compatible' on the node, with "infineon,scb-spi", "infineon,scb-i2c" or
+  "infineon,scb-uart". That replaces the property, and so drops this
+  compatible. It is therefore only visible on SCBs which no board has claimed.
+
+compatible: "infineon,mxscb-4.0"
+
+include: infineon,scb.yaml
