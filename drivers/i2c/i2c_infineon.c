@@ -20,6 +20,7 @@
 #include <cyhal_scb_common.h>
 
 #include <zephyr/logging/log.h>
+#include <zephyr/drivers/mfd/infineon_scb.h>
 LOG_MODULE_REGISTER(i2c_infineon, CONFIG_I2C_LOG_LEVEL);
 
 #define I2C_CAT1_EVENTS_MASK  (CYHAL_I2C_MASTER_WR_CMPLT_EVENT | CYHAL_I2C_MASTER_RD_CMPLT_EVENT | \
@@ -482,6 +483,7 @@ static DEVICE_API(i2c, i2c_cat1_driver_api) = {
 
 /* Macros for I2C instance declaration */
 #define INFINEON_CAT1_I2C_INIT(n, t)                                                               \
+	IFX_SCB_ASSERT_SINGLE_MODE(n);                                                             \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
                                                                                                    \
 	static struct ifx_cat1_i2c_data ifx_cat1_i2c_data_##t##_##n;                               \
@@ -489,8 +491,8 @@ static DEVICE_API(i2c, i2c_cat1_driver_api) = {
 	static const struct ifx_cat1_i2c_config i2c_cat1_cfg_##t##_##n = {                         \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(n),                                         \
 		.controller_frequency = DT_INST_PROP_OR(n, clock_frequency, 100000),               \
-		.reg_addr = (CySCB_Type *)DT_INST_REG_ADDR(n),                                     \
-		.irq_priority = DT_INST_IRQ(n, priority),                                          \
+		.reg_addr = (CySCB_Type *)IFX_SCB_INST_REG_ADDR(n),                                \
+		.irq_priority = IFX_SCB_INST_IRQ(n, priority),                                     \
 	};                                                                                         \
                                                                                                    \
 	I2C_DEVICE_DT_INST_DEFINE(n, ifx_cat1_i2c_init, NULL, &ifx_cat1_i2c_data_##t##_##n,        \
@@ -498,6 +500,10 @@ static DEVICE_API(i2c, i2c_cat1_driver_api) = {
 				  &i2c_cat1_driver_api);
 
 DT_INST_FOREACH_STATUS_OKAY_VARGS(INFINEON_CAT1_I2C_INIT, scb)
+
+#if IFX_SCB_ANY_FLAT
+#warning "devicetree: 'infineon,scb-i2c' on the SCB node itself is deprecated, make it a child"
+#endif
 
 /*
  * The "infineon,i2c" compatible is deprecated. Keep instantiating it so that

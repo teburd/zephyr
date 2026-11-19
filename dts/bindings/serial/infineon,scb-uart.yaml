@@ -15,11 +15,24 @@ include:
   - name: uart-controller.yaml
   - name: pinctrl-device.yaml
   - name: "infineon,scb.yaml"
+    property-blocklist: [clk-dst, reg]
   - name: "infineon,system-interrupts.yaml"
 
 properties:
+
+  clk-dst:
+    type: int
+    description: |
+      Peripheral clock destination ID for this SCB instance.
+
+      Required only when this node is the SCB node itself, which is the
+      deprecated flat shape. A mode child of an SCB inherits it from the
+      parent, which is where the property belongs.
   reg:
-    required: true
+    description: |
+      Required only when this node is the SCB node itself, which is the
+      deprecated flat shape. A mode child of an SCB covers the parent's
+      registers and does not repeat them.
 
   interrupts:
     description: Required for non-cat1c devices

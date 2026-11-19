@@ -440,6 +440,22 @@ I2C
   :kconfig:option:`DT_HAS_INFINEON_I2C_ENABLED` must use
   :kconfig:option:`DT_HAS_INFINEON_SCB_I2C_ENABLED` instead.
 
+  The mode is now described by a child of the SCB rather than by overriding ``compatible``
+  on the SCB node, which leaves the SCB's own compatible, and the IP revision alongside it,
+  in place:
+
+  .. code-block:: devicetree
+
+     i2c3: &scb3_i2c {
+             clock-frequency = <I2C_BITRATE_STANDARD>;
+             status = "okay";
+     };
+
+  A mode compatible on the SCB node itself still selects the driver, but that shape is
+  deprecated and now raises a build warning of its own. Only one mode child of an SCB may be
+  enabled, since the block is a single piece of hardware; the drivers reject more than one at
+  build time.
+
 I2S
 ===
 
@@ -654,6 +670,22 @@ Serial
   :kconfig:option:`DT_HAS_INFINEON_UART_ENABLED` must use
   :kconfig:option:`DT_HAS_INFINEON_SCB_UART_ENABLED` instead.
 
+  The mode is now described by a child of the SCB rather than by overriding ``compatible``
+  on the SCB node, which leaves the SCB's own compatible, and the IP revision alongside it,
+  in place:
+
+  .. code-block:: devicetree
+
+     uart2: &scb2_uart {
+             current-speed = <115200>;
+             status = "okay";
+     };
+
+  A mode compatible on the SCB node itself still selects the driver, but that shape is
+  deprecated and now raises a build warning of its own. Only one mode child of an SCB may be
+  enabled, since the block is a single piece of hardware; the drivers reject more than one at
+  build time.
+
 SPI
 ===
 
@@ -687,6 +719,23 @@ SPI
   replacement compatible. Anything keyed off
   :kconfig:option:`DT_HAS_INFINEON_SPI_ENABLED` must use
   :kconfig:option:`DT_HAS_INFINEON_SCB_SPI_ENABLED` instead.
+
+  The mode is now described by a child of the SCB rather than by overriding ``compatible``
+  on the SCB node, which leaves the SCB's own compatible, and the IP revision alongside it,
+  in place:
+
+  .. code-block:: devicetree
+
+     spi1: &scb1_spi {
+             #address-cells = <1>;
+             #size-cells = <0>;
+             status = "okay";
+     };
+
+  A mode compatible on the SCB node itself still selects the driver, but that shape is
+  deprecated and now raises a build warning of its own. Only one mode child of an SCB may be
+  enabled, since the block is a single piece of hardware; the drivers reject more than one at
+  build time.
 
 Timers
 ======

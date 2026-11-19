@@ -19,6 +19,7 @@ LOG_MODULE_REGISTER(cat1_spi);
 #include <zephyr/drivers/spi.h>
 #include "spi_rtio.h"
 #include <zephyr/kernel.h>
+#include <zephyr/drivers/mfd/infineon_scb.h>
 
 #include <cyhal_scb_common.h>
 #include <cyhal_spi.h>
@@ -328,13 +329,14 @@ static int ifx_cat1_spi_init(const struct device *dev)
 }
 
 #define IFX_CAT1_SPI_INIT(n, t)                                                                    \
+	IFX_SCB_ASSERT_SINGLE_MODE(n);                                                             \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
 	static struct ifx_cat1_spi_data spi_cat1_data_##t##_##n = {                                \
 		SPI_CONTEXT_INIT_LOCK(spi_cat1_data_##t##_##n, ctx),                               \
 		SPI_CONTEXT_INIT_SYNC(spi_cat1_data_##t##_##n, ctx),                               \
 		SPI_CONTEXT_CS_GPIOS_INITIALIZE(DT_DRV_INST(n), ctx)};                             \
 	static struct ifx_cat1_spi_config spi_cat1_config_##t##_##n = {                            \
-		.reg_addr = (CySCB_Type *)DT_INST_REG_ADDR(n),                                     \
+		.reg_addr = (CySCB_Type *)IFX_SCB_INST_REG_ADDR(n),                                \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(n),                                         \
 		.scb_spi_config =                                                                  \
 			{                                                                          \
@@ -348,13 +350,17 @@ static int ifx_cat1_spi_init(const struct device *dev)
 				.enableMisoLateSample = true,                                      \
 				.ssPolarity = CY_SCB_SPI_ACTIVE_LOW,                               \
 			},                                                                         \
-		.irq_priority = DT_INST_IRQ(n, priority),                                          \
+		.irq_priority = IFX_SCB_INST_IRQ(n, priority),                                     \
 	};                                                                                         \
 	SPI_DEVICE_DT_INST_DEFINE(n, ifx_cat1_spi_init, NULL, &spi_cat1_data_##t##_##n,            \
 				  &spi_cat1_config_##t##_##n, POST_KERNEL,                         \
 				  CONFIG_KERNEL_INIT_PRIORITY_DEVICE, &ifx_cat1_spi_api);
 
 DT_INST_FOREACH_STATUS_OKAY_VARGS(IFX_CAT1_SPI_INIT, scb)
+
+#if IFX_SCB_ANY_FLAT
+#warning "devicetree: 'infineon,scb-spi' on the SCB node itself is deprecated, make it a child"
+#endif
 
 /*
  * The "infineon,spi" compatible is deprecated. Keep instantiating it so that

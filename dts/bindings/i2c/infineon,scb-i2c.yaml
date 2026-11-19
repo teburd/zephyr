@@ -12,16 +12,35 @@ description: |
 
 compatible: "infineon,scb-i2c"
 
-include: [i2c-controller.yaml, pinctrl-device.yaml, "infineon,scb.yaml"]
+include:
+  - name: i2c-controller.yaml
+  - name: pinctrl-device.yaml
+  - name: "infineon,scb.yaml"
+    property-blocklist: [clk-dst, reg]
 
 properties:
+
+  clk-dst:
+    type: int
+    description: |
+      Peripheral clock destination ID for this SCB instance.
+
+      Required only when this node is the SCB node itself, which is the
+      deprecated flat shape. A mode child of an SCB inherits it from the
+      parent, which is where the property belongs.
   reg:
     type: array
-    required: true
+    description: |
+      Required only when this node is the SCB node itself, which is the
+      deprecated flat shape. A mode child of an SCB covers the parent's
+      registers and does not repeat them.
 
   interrupts:
     type: array
-    required: true
+    description: |
+      Required only when this node is the SCB node itself, which is the
+      deprecated flat shape. A mode child of an SCB takes its interrupt from
+      the parent, which is where the property belongs.
 
   pinctrl-0:
     description: |

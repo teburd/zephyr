@@ -23,6 +23,7 @@
 #include "cy_scb_uart.h"
 
 #include <zephyr/logging/log.h>
+#include <zephyr/drivers/mfd/infineon_scb.h>
 LOG_MODULE_REGISTER(uart_ifx_cat1, CONFIG_UART_LOG_LEVEL);
 
 #if (CONFIG_SOC_FAMILY_INFINEON_CAT1C)
@@ -1194,13 +1195,14 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 
 #if (CONFIG_SOC_FAMILY_INFINEON_CAT1C)
 #define IRQ_INFO(n)                                                                                \
-	.irq_num = DT_INST_PROP_BY_IDX(n, system_interrupts, SYS_INT_NUM),                         \
-	.irq_priority = DT_INST_PROP_BY_IDX(n, system_interrupts, SYS_INT_PRI)};
+	.irq_num = IFX_SCB_INST_SYS_INT(n, SYS_INT_NUM),                                           \
+	.irq_priority = IFX_SCB_INST_SYS_INT(n, SYS_INT_PRI)};
 #else
-#define IRQ_INFO(n) .irq_priority = DT_INST_IRQ(n, priority)};
+#define IRQ_INFO(n) .irq_priority = IFX_SCB_INST_IRQ(n, priority)};
 #endif
 
 #define INFINEON_CAT1_UART_INIT(n, t)                                                              \
+	IFX_SCB_ASSERT_SINGLE_MODE(n);                                                             \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
 	static struct ifx_cat1_uart_data ifx_cat1_uart_##t##_##n##_data = {                        \
 		UART_DMA_CHANNEL(n, tx, MEMORY_TO_PERIPHERAL, 1, 1)                                \
@@ -1213,7 +1215,7 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 		.dt_cfg.data_bits = DT_INST_ENUM_IDX(n, data_bits),                                \
 		.dt_cfg.flow_ctrl = DT_INST_PROP(n, hw_flow_control),                              \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(n),                                         \
-		.reg_addr = (CySCB_Type *)DT_INST_REG_ADDR(n),                                     \
+		.reg_addr = (CySCB_Type *)IFX_SCB_INST_REG_ADDR(n),                                \
 		IRQ_INFO(n)                                                                        \
                                                                                                    \
 			DEVICE_DT_INST_DEFINE(                                                     \
@@ -1222,6 +1224,10 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 				CONFIG_SERIAL_INIT_PRIORITY, &ifx_cat1_uart_driver_api);
 
 DT_INST_FOREACH_STATUS_OKAY_VARGS(INFINEON_CAT1_UART_INIT, scb)
+
+#if IFX_SCB_ANY_FLAT
+#warning "devicetree: 'infineon,scb-uart' on the SCB node itself is deprecated, make it a child"
+#endif
 
 /*
  * The "infineon,uart" compatible is deprecated. Keep instantiating it so that

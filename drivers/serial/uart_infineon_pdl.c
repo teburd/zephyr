@@ -39,6 +39,7 @@
 #include <zephyr/dt-bindings/clock/ifx_clock_source_common.h>
 
 #include <zephyr/logging/log.h>
+#include <zephyr/drivers/mfd/infineon_scb.h>
 LOG_MODULE_REGISTER(uart_ifx, CONFIG_UART_LOG_LEVEL);
 
 #define IFX_UART_OVERSAMPLE_MIN              8UL
@@ -1938,10 +1939,10 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 
 #if ((CONFIG_SOC_FAMILY_INFINEON_CAT1C) && !defined(CONFIG_INFINEON_INTC_SYSINTC))
 #define IRQ_INFO(n)                                                                                \
-	.irq_num = DT_INST_PROP_BY_IDX(n, system_interrupts, SYS_INT_NUM),                         \
-	.irq_priority = DT_INST_PROP_BY_IDX(n, system_interrupts, SYS_INT_PRI)
+	.irq_num = IFX_SCB_INST_SYS_INT(n, SYS_INT_NUM),                                           \
+	.irq_priority = IFX_SCB_INST_SYS_INT(n, SYS_INT_PRI)
 #else
-#define IRQ_INFO(n) .irq_num = DT_INST_IRQN(n), .irq_priority = DT_INST_IRQ(n, priority)
+#define IRQ_INFO(n) .irq_num = IFX_SCB_INST_IRQN(n), .irq_priority = IFX_SCB_INST_IRQ(n, priority)
 #endif
 
 #if defined(COMPONENT_CAT1B) ||                                                                    \
@@ -1960,7 +1961,7 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 	}                                                                                          \
 	static void ifx_cat1_uart_irq_config_func_##t##_##n(void)                                  \
 	{                                                                                          \
-		IRQ_CONNECT(DT_INST_IRQN(n), DT_INST_IRQ(n, priority),                             \
+		IRQ_CONNECT(IFX_SCB_INST_IRQN(n), IFX_SCB_INST_IRQ(n, priority),                   \
 			    uart_handle_events_func_##t##_##n, DEVICE_DT_INST_GET(n), 0);          \
 	}
 #define CALL_UART_IRQ_CONFIG(n, t) ifx_cat1_uart_irq_config_func_##t##_##n();
@@ -1995,12 +1996,13 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 #endif
 #if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 #define CLOCK_GET(n) .clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),		   \
-		     .clk_info = IFX_CLK_PERI_DT_INST_SPEC_GET(n),
+		     .clk_info = IFX_SCB_INST_CLK_PERI_SPEC(n),
 #else
 #define CLOCK_GET(n)
 #endif /* CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2 */
 
 #define INFINEON_CAT1_UART_INIT(n, t)                                                              \
+	IFX_SCB_ASSERT_SINGLE_MODE(n);                                                             \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
 	INTERRUPT_DRIVEN_UART_INIT(n, t)                                                           \
 	static struct ifx_cat1_uart_data ifx_cat1_uart_##t##_##n##_data = {                        \
@@ -2013,7 +2015,8 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 		return ifx_cat1_uart_init(dev);                                                    \
 	}                                                                                          \
                                                                                                    \
-	PM_DEVICE_DT_INST_DEFINE(n, ifx_cat1_uart_pm_action, PM_DEVICE_ISR_SAFE);                  \
+	PM_DEVICE_DT_INST_DEFINE_FROM(n, IFX_SCB_INST_HW_NODE(n), ifx_cat1_uart_pm_action,         \
+				      PM_DEVICE_ISR_SAFE);                                         \
                                                                                                    \
 	static const struct ifx_cat1_uart_config ifx_cat1_uart_##t##_##n##_cfg = {                 \
 		.dt_cfg.baudrate = DT_INST_PROP(n, current_speed),                                 \
@@ -2022,8 +2025,8 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 		.dt_cfg.data_bits = DT_INST_ENUM_IDX_OR(n, data_bits, UART_CFG_DATA_BITS_8),       \
 		.dt_cfg.flow_ctrl = DT_INST_PROP(n, hw_flow_control),                              \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(n),                                         \
-		.reg_addr = (CySCB_Type *)DT_INST_REG_ADDR(n),                                     \
-		.clk_dst = DT_INST_PROP(n, clk_dst),                                               \
+		.reg_addr = (CySCB_Type *)IFX_SCB_INST_REG_ADDR(n),                                \
+		.clk_dst = IFX_SCB_INST_CLK_DST(n),                                                \
 		CLOCK_GET(n) IRQ_INFO(n)};                                                         \
                                                                                                    \
 	DEVICE_DT_INST_DEFINE(n, ifx_cat1_uart_init_##t##_##n, PM_DEVICE_DT_INST_GET(n),           \
@@ -2032,6 +2035,10 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 			      &ifx_cat1_uart_driver_api);
 
 DT_INST_FOREACH_STATUS_OKAY_VARGS(INFINEON_CAT1_UART_INIT, scb)
+
+#if IFX_SCB_ANY_FLAT
+#warning "devicetree: 'infineon,scb-uart' on the SCB node itself is deprecated, make it a child"
+#endif
 
 /*
  * The "infineon,uart" compatible is deprecated. Keep instantiating it so that

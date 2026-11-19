@@ -23,10 +23,16 @@ description: |
   The revision a part implements is declared by its device header in the
   hal_infineon module, as CY_IP_<family>_VERSION and _VERSION_MINOR.
 
-  Note that a board claims an SCB for a particular mode by overriding
-  'compatible' on the node, with "infineon,scb-spi", "infineon,scb-i2c" or
-  "infineon,scb-uart". That replaces the property, and so drops this
-  compatible. It is therefore only visible on SCBs which no board has claimed.
+  A board claims an SCB for a particular mode by enabling the matching child
+  node, which leaves this compatible in place:
+
+      &scb0_uart {
+              current-speed = <115200>;
+              status = "okay";
+      };
+
+  Only one mode child of an SCB may be enabled, since the block is one piece
+  of hardware in one mode; the drivers check that at build time.
 
 compatible: "infineon,m0s8scb-2.0"
 
