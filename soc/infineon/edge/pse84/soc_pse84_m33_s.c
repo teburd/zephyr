@@ -80,6 +80,13 @@ static void systeminit_enable_peri(void)
 
 void soc_early_init_hook(void)
 {
+	/* The image is entered with bus faults, hard faults and NMI routed to
+	 * the non-secure world. This image handles them: with nothing in the
+	 * non-secure world to take them, any fault would lock the core up.
+	 */
+	SCB->AIRCR = (SCB->AIRCR & ~(SCB_AIRCR_VECTKEY_Msk | SCB_AIRCR_BFHFNMINS_Msk)) |
+		     (0x05FAUL << SCB_AIRCR_VECTKEY_Pos);
+
 	systeminit_enable_clocks();
 	systeminit_enable_peri();
 
