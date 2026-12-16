@@ -17,6 +17,7 @@
 #include <zephyr/drivers/flash.h>
 #include <zephyr/drivers/pinctrl.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/pm/device.h>
 
 #include <infineon_kconfig.h>
 #include "flash_priv.h"
@@ -293,6 +294,10 @@ static int ifx_serial_memory_hw_init(void)
 	cy_en_smif_status_t smif_status;
 	int ret;
 
+	/* The controller's clock and reset are lost with its power domain. */
+	Cy_SysClk_PeriGroupSlaveInit(CY_MMIO_SMIF0_PERI_NR, CY_MMIO_SMIF0_GROUP_NR,
+				     CY_MMIO_SMIF0_SLAVE_NR, CY_MMIO_SMIF0_CLK_HF_NR);
+
 	/* Configure SMIF data and chip select pins via DT pinctrl */
 	ret = pinctrl_apply_state(ifx_serial_memory_pcfg, PINCTRL_STATE_DEFAULT);
 	if (ret < 0) {
@@ -320,9 +325,10 @@ static int ifx_serial_memory_hw_init(void)
 }
 #endif /* CONFIG_FLASH_INFINEON_SMIF_HW_INIT */
 
-static int ifx_serial_memory_flash_init(const struct device *dev)
+/* Everything the controller loses when its power domain goes off. */
+static int ifx_serial_memory_flash_power_up(const struct device *dev)
 {
-	struct ifx_serial_memory_flash_data *data = dev->data;
+	ARG_UNUSED(dev);
 
 #ifdef CONFIG_FLASH_INFINEON_SMIF_HW_INIT
 	int ret = ifx_serial_memory_hw_init();
@@ -343,12 +349,34 @@ static int ifx_serial_memory_flash_init(const struct device *dev)
 		return -EIO;
 	}
 
-#if defined(CONFIG_MCUBOOT)
-	/* Enable XIP/memory-mapped mode so apps can execute from external flash
-	 * after MCUboot jumps to them.
+#if defined(CONFIG_MCUBOOT) || defined(CONFIG_FLASH_INFINEON_SMIF_HW_INIT)
+	/* Enable XIP/memory-mapped mode so other images can execute from
+	 * external flash: the apps MCUboot jumps to, or another core's image.
 	 */
 	Cy_SMIF_SetMode(IFX_SERIAL_MEMORY_SMIF, CY_SMIF_MEMORY);
 #endif
+
+	return 0;
+}
+
+static int ifx_serial_memory_flash_pm_action(const struct device *dev,
+					     enum pm_device_action action)
+{
+	switch (action) {
+	case PM_DEVICE_ACTION_TURN_ON:
+		return ifx_serial_memory_flash_power_up(dev);
+	case PM_DEVICE_ACTION_TURN_OFF:
+	case PM_DEVICE_ACTION_RESUME:
+	case PM_DEVICE_ACTION_SUSPEND:
+		return 0;
+	default:
+		return -ENOTSUP;
+	}
+}
+
+static int ifx_serial_memory_flash_init(const struct device *dev)
+{
+	struct ifx_serial_memory_flash_data *data = dev->data;
 
 	k_sem_init(&data->sem, 1, 1);
 
@@ -356,7 +384,10 @@ static int ifx_serial_memory_flash_init(const struct device *dev)
 	Cy_SysPm_RegisterCallback(&flash_deep_sleep);
 #endif /* CONFIG_PM */
 
-	return 0;
+	/* Sets the controller up now if it is powered, and otherwise when its
+	 * power domain is turned on.
+	 */
+	return pm_device_driver_init(dev, ifx_serial_memory_flash_pm_action);
 }
 
 static DEVICE_API(flash, ifx_serial_memory_flash_driver_api) = {
@@ -378,5 +409,8 @@ static const struct ifx_serial_memory_flash_config flash_config = {
 		    DT_REG_SIZE(SOC_NV_FLASH_NODE),
 };
 
-DEVICE_DT_INST_DEFINE(0, ifx_serial_memory_flash_init, NULL, &flash_data, &flash_config,
+PM_DEVICE_DT_INST_DEFINE(0, ifx_serial_memory_flash_pm_action);
+
+DEVICE_DT_INST_DEFINE(0, ifx_serial_memory_flash_init, PM_DEVICE_DT_INST_GET(0), &flash_data,
+		      &flash_config,
 		      POST_KERNEL, CONFIG_FLASH_INIT_PRIORITY, &ifx_serial_memory_flash_driver_api);
