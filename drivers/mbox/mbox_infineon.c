@@ -11,9 +11,9 @@
  *
  * Each mbox channel maps to one IPC channel and one IPC interrupt structure
  * within an IPC instance and carries one or two 32-bit data words per message.
- * The IPC instance base address, the channel and the interrupt-structure
- * index are all taken from devicetree, so the driver is not tied to any
- * particular SoC.
+ * Signalling mode, where no data is transferred, is supported as well. The IPC
+ * instance base address, the channel and the interrupt-structure index are all
+ * taken from devicetree, so the driver is not tied to any particular SoC.
  */
 
 #define DT_DRV_COMPAT infineon_mbox
@@ -147,6 +147,11 @@ static void ifx_mbox_handle_channel(const struct device *dev, uint32_t channel)
 
 		/* Release the channel to signal the sender the words were consumed. */
 		sys_write32(0U, ipc + IFX_IPC_RELEASE);
+	} else if (data->cb[channel] != NULL) {
+		/* An unlocked channel means the sender raised the interrupt
+		 * through INTR_SET, so this is a signal and carries no data.
+		 */
+		data->cb[channel](dev, channel, data->user_data[channel], NULL);
 	}
 } /* ifx_mbox_handle_channel() */
 
@@ -161,8 +166,16 @@ static int ifx_mbox_send(const struct device *dev, uint32_t channel, const struc
 	}
 
 	if (msg == NULL) {
-		/* Signalling mode is not supported; a data word is required. */
-		return -ENOTSUP;
+		/* Signalling mode: set the receiver's notify interrupt for this
+		 * channel directly instead of going through the channel lock.
+		 * The bit stays set until the receiver clears it, so a signal
+		 * is never lost, and several signals sent before the receiver
+		 * runs collapse into one.
+		 */
+		sys_write32(FIELD_PREP(IFX_IPC_INTR_NOTIFY_MASK, BIT(cfg->ipc_channel[channel])),
+			    ifx_mbox_intr_addr(cfg, channel) + IFX_IPC_INTR_SET);
+
+		return 0;
 	}
 
 	if (msg->size != cfg->msg_words * 4U) {
