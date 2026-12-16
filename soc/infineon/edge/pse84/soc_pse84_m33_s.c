@@ -92,20 +92,27 @@ void soc_early_init_hook(void)
 
 	/* Initializes the system */
 	SystemInit();
+
+	/* The SAU decides whether this image's accesses to the non-secure
+	 * aliases are non-secure transfers. Drivers and the memory protection
+	 * set-up depend on that from the moment they initialise, so it is set
+	 * before any of them.
+	 *
+	 * Skipped when running the MCUBoot as it would interfere with the RRAM
+	 * configuration.
+	 */
+#if !defined(CONFIG_MCUBOOT)
+	cy_sau_init();
+#endif
 }
 
 void soc_late_init_hook(void)
 {
-/* Skip the SAU init when running the MCUBoot as it
- * would interfere with the RRAM configuration.
- * This has no effect on the standalone secure image
- * because it will handle the SAU initialization itself.
+/* Skip the RRAM set-up when running the MCUBoot as it would interfere with
+ * the RRAM configuration.
  */
 #if !defined(CONFIG_MCUBOOT)
 	int err;
-
-	/* SAU Init */
-	cy_sau_init();
 
 	err = mpc_rram_init();
 	if (err != 0) {
