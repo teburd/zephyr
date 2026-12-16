@@ -123,6 +123,8 @@ if(CONFIG_CPU_CORTEX_M33 AND CONFIG_TRUSTED_EXECUTION_SECURE
   set(signed_hex ${ZEPHYR_BINARY_DIR}/${KERNEL_NAME}.signed.hex)
   if(NOT CONFIG_XIP AND NOT CONFIG_MCUBOOT)
     pse84_add_extboot_metadata(${unsigned_hex} ${signed_hex} RAM_LOAD)
+  elseif(NOT CONFIG_MCUBOOT)
+    pse84_add_extboot_metadata(${unsigned_hex} ${signed_hex} CODE_PARTITION)
   else()
     pse84_add_extboot_metadata(${unsigned_hex} ${signed_hex})
   endif()

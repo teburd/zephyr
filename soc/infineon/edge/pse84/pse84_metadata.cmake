@@ -19,6 +19,10 @@
 #
 # Usage: pse84_add_extboot_metadata(<input_hex> <output_hex> [PAD_HEADER] [RAM_LOAD])
 #
+# CODE_PARTITION — sign against the image's zephyr,code-partition instead of
+#   m33s_xip, for an image that executes from another partition, such as
+#   one in RRAM. Only for an image built by the calling Zephyr build.
+#
 # RAM_LOAD — the image is linked to run from zephyr,sram. It is still stored
 #   in the partition, and the header carries the SRAM address for extended
 #   boot to copy it to. Only for an image built by the calling Zephyr build.
@@ -28,7 +32,7 @@
 #   built by TF-M's own build system). Zephyr images that use
 #   ROM_START_OFFSET already have the space reserved and do NOT need this.
 function(pse84_add_extboot_metadata INPUT_FILE OUTPUT_FILE)
-  cmake_parse_arguments(ARG "PAD_HEADER;RAM_LOAD" "" "" ${ARGN})
+  cmake_parse_arguments(ARG "PAD_HEADER;RAM_LOAD;CODE_PARTITION" "" "" ${ARGN})
 
   if(CONFIG_MCUBOOT)
     # MCUBoot bootloader image: use boot_partition, header from ROM_START_OFFSET.
@@ -43,7 +47,11 @@ function(pse84_add_extboot_metadata INPUT_FILE OUTPUT_FILE)
     # CONFIG_ROM_START_OFFSET cannot be used here because in NS-side
     # TF-M builds this function runs from the NS application context
     # where ROM_START_OFFSET reflects the NS image, not the SPE.
-    dt_nodelabel(part_node NODELABEL "m33s_xip")
+    if(ARG_CODE_PARTITION)
+      dt_chosen(part_node PROPERTY "zephyr,code-partition")
+    else()
+      dt_nodelabel(part_node NODELABEL "m33s_xip")
+    endif()
     dt_reg_addr(part_addr PATH ${part_node})
     dt_reg_size(slot_size PATH ${part_node})
     set(header_size 0x400)

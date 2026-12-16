@@ -46,13 +46,16 @@ config SYS_CLOCK_TICKS_PER_SEC
 # for performance improvements but must be flashed at SAHB
 # alias (0x60.../0x70...). Adjust LMA by +0x58000000 (constant
 # difference between 0x08 -> 0x60).
-# Not applied to MCUBoot itself, which runs from RRAM and needs
-# no address translation.
+# Not applied to MCUBoot itself or to any other image that runs from
+# RRAM, which needs no address translation.
+DT_CHOSEN_Z_FLASH := zephyr,flash
+
 config BUILD_OUTPUT_ADJUST_LMA
 	depends on XIP
 	depends on CPU_CORTEX_M33
 	depends on !MCUBOOT
-	default "0x58000000"
+	default "0x58000000" if "$(dt_chosen_reg_addr_hex,$(DT_CHOSEN_Z_FLASH))" = "0x18000000"
+	default "0x58000000" if "$(dt_chosen_reg_addr_hex,$(DT_CHOSEN_Z_FLASH))" = "0x8000000"
 
 # BL2 implementation not available yet
 config TFM_BL2_NOT_SUPPORTED
