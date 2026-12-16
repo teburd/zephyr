@@ -247,6 +247,19 @@ void log_multidomain_link_on_error(struct log_multidomain_link *link, int err);
  */
 void log_multidomain_link_on_started(struct log_multidomain_link *link, int err);
 
+/** @brief Function called when the remote domain started again.
+ *
+ * To be called when the connection is established again after the remote
+ * restarted. It tells the remote that the link is ready. It waits for the
+ * reply, so it must not be called from the context that delivers received
+ * data.
+ *
+ * @param link Link instance.
+ *
+ * @return 0 on success, negative errno otherwise.
+ */
+int log_multidomain_link_on_restarted(struct log_multidomain_link *link);
+
 /** @brief Function to be called when data is received from remote.
  *
  * @param backend Backend instance.

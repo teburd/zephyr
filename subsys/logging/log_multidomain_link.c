@@ -160,6 +160,14 @@ static int link_remote_ready(struct log_multidomain_link *link_remote)
 	return 0;
 }
 
+int log_multidomain_link_on_restarted(struct log_multidomain_link *link_remote)
+{
+	/* The remote lost its state and waits to be told the link is ready.
+	 * Its domains and sources are unchanged, so nothing is queried again.
+	 */
+	return link_remote_ready(link_remote);
+}
+
 static int link_remote_initiate(const struct log_link *link,
 				struct log_link_config *config)
 {

@@ -28,13 +28,55 @@ LOG_MODULE_REGISTER(link_ipc);
 struct log_link_ipc_service {
 	struct ipc_ept ept;
 	struct log_multidomain_link link_remote;
+	struct k_work rebind_work;
+	struct k_work restarted_work;
+	bool started;
 };
+
+static struct ipc_ept_cfg ept_cfg;
+
+/* The remote went away. Register the endpoint again so that it is bound
+ * once the remote is back.
+ */
+static void rebind_work_handler(struct k_work *work)
+{
+	struct log_link_ipc_service *link_ipc_service =
+		CONTAINER_OF(work, struct log_link_ipc_service, rebind_work);
+
+	(void)ipc_service_register_endpoint(DEVICE_DT_GET(IPC_NODE), &link_ipc_service->ept,
+					    &ept_cfg);
+}
+
+static void restarted_work_handler(struct k_work *work)
+{
+	struct log_link_ipc_service *link_ipc_service =
+		CONTAINER_OF(work, struct log_link_ipc_service, restarted_work);
+
+	(void)log_multidomain_link_on_restarted(&link_ipc_service->link_remote);
+}
 
 static void bound_cb(void *priv)
 {
 	struct log_multidomain_link *link_remote = priv;
+	struct log_link_ipc_service *link_ipc_service =
+		CONTAINER_OF(link_remote, struct log_link_ipc_service, link_remote);
 
+	if (link_ipc_service->started) {
+		k_work_submit(&link_ipc_service->restarted_work);
+		return;
+	}
+
+	link_ipc_service->started = true;
 	log_multidomain_link_on_started(link_remote, 0);
+}
+
+static void unbound_cb(void *priv)
+{
+	struct log_multidomain_link *link_remote = priv;
+	struct log_link_ipc_service *link_ipc_service =
+		CONTAINER_OF(link_remote, struct log_link_ipc_service, link_remote);
+
+	k_work_submit(&link_ipc_service->rebind_work);
 }
 
 static void error_cb(const char *message, void *priv)
@@ -64,19 +106,19 @@ static int link_ipc_service_init(struct log_multidomain_link *link_remote)
 {
 	struct log_link_ipc_service *link_ipc_service =
 		CONTAINER_OF(link_remote, struct log_link_ipc_service, link_remote);
-	static struct ipc_ept_cfg ept_cfg = {
-		.name = "logging",
-		.prio = 0,
-		.cb = {
-			.bound    = bound_cb,
-			.received = recv_cb,
-			.error    = error_cb,
-		},
-	};
 	const struct device *ipc_instance = DEVICE_DT_GET(IPC_NODE);
 	int err;
 
+	ept_cfg.name = "logging";
+	ept_cfg.prio = 0;
+	ept_cfg.cb.bound = bound_cb;
+	ept_cfg.cb.unbound = unbound_cb;
+	ept_cfg.cb.received = recv_cb;
+	ept_cfg.cb.error = error_cb;
 	ept_cfg.priv = (void *)link_remote;
+
+	k_work_init(&link_ipc_service->rebind_work, rebind_work_handler);
+	k_work_init(&link_ipc_service->restarted_work, restarted_work_handler);
 	err = ipc_service_open_instance(ipc_instance);
 	if (err < 0 && err != -EALREADY) {
 		__ASSERT(0, "ipc_service_open_instance() failure (err:%d)\n", err);
