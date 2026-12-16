@@ -17,14 +17,18 @@
 # fixed header size of 0x400. The header is separate from the code
 # partition so --pad-header is used to prepend it.
 #
-# Usage: pse84_add_extboot_metadata(<input_hex> <output_hex> [PAD_HEADER])
+# Usage: pse84_add_extboot_metadata(<input_hex> <output_hex> [PAD_HEADER] [RAM_LOAD])
+#
+# RAM_LOAD — the image is linked to run from zephyr,sram. It is still stored
+#   in the partition, and the header carries the SRAM address for extended
+#   boot to copy it to. Only for an image built by the calling Zephyr build.
 #
 # PAD_HEADER — pass --pad-header to imgtool. Use this when the input image
 #   does not pre-reserve the header area with zeros (e.g. TF-M SPE binary
 #   built by TF-M's own build system). Zephyr images that use
 #   ROM_START_OFFSET already have the space reserved and do NOT need this.
 function(pse84_add_extboot_metadata INPUT_FILE OUTPUT_FILE)
-  cmake_parse_arguments(ARG "PAD_HEADER" "" "" ${ARGN})
+  cmake_parse_arguments(ARG "PAD_HEADER;RAM_LOAD" "" "" ${ARGN})
 
   if(CONFIG_MCUBOOT)
     # MCUBoot bootloader image: use boot_partition, header from ROM_START_OFFSET.
@@ -62,10 +66,25 @@ function(pse84_add_extboot_metadata INPUT_FILE OUTPUT_FILE)
     set(hex_addr ${part_addr})
   endif()
 
+  # An image linked to run from SRAM is still stored in the partition. The
+  # boot ROM's extended boot copies it, header included, to the load address
+  # and starts it there. The hex of such an image holds SRAM addresses, so
+  # the stored address is set here.
+  set(load_addr_arg "")
+  if(ARG_RAM_LOAD)
+    # The partition is in the CBUS-S address space; the flasher programs it
+    # through the SAHB-S alias (see BUILD_OUTPUT_ADJUST_LMA, which only
+    # exists for images that execute in place).
+    math(EXPR hex_addr "${part_addr} + 0x58000000" OUTPUT_FORMAT HEXADECIMAL)
+    dt_chosen(sram_node PROPERTY "zephyr,sram")
+    dt_reg_addr(load_addr PATH ${sram_node})
+    set(load_addr_arg --load-addr ${load_addr})
+  endif()
+
   set_property(GLOBAL APPEND PROPERTY extra_post_build_commands
     COMMAND ${PYTHON_EXECUTABLE} ${IMGTOOL} sign --version "0.0.0+0"
       --header-size ${header_size} --erased-val 0xff ${pad_header_arg}
-      --slot-size ${slot_size} --hex-addr ${hex_addr}
+      --slot-size ${slot_size} --hex-addr ${hex_addr} ${load_addr_arg}
       ${INPUT_FILE} ${OUTPUT_FILE}
   )
   set_property(GLOBAL APPEND PROPERTY extra_post_build_byproducts ${OUTPUT_FILE})

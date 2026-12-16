@@ -27,12 +27,17 @@
  * expects bytes, so we multiply by 1024 to convert.
  */
 static const struct arm_mpu_region mpu_regions[] = {
+	/* An image that runs from SRAM has no flash base or size configured,
+	 * and a region made from those would cover the whole address space.
+	 */
+#ifdef CONFIG_XIP
 	MPU_REGION_ENTRY(
 		"FLASH",
 		CONFIG_FLASH_BASE_ADDRESS,
 		REGION_FLASH_ATTR(
 			CONFIG_FLASH_BASE_ADDRESS,
 			CONFIG_FLASH_SIZE * 1024)),
+#endif
 
 	MPU_REGION_ENTRY(
 		"SRAM",
@@ -65,9 +70,10 @@ static const struct arm_mpu_region mpu_regions[] = {
 	/* Secure CM33 code-in-SRAM window: only meaningful for the secure CM33
 	 * image. The m33s_code node is also visible to a non-secure CM33 build, so
 	 * gate it on TRUSTED_EXECUTION_SECURE (not just !CM55) to keep it off the
-	 * non-secure CM33 and the CM55.
+	 * non-secure CM33 and the CM55. An image that runs from SRAM as a whole
+	 * has no such window; its SRAM region is executable and may overlap it.
 	 */
-#if DT_NODE_EXISTS(DT_NODELABEL(m33s_code)) && \
+#if DT_NODE_EXISTS(DT_NODELABEL(m33s_code)) && defined(CONFIG_XIP) && \
 	defined(CONFIG_CPU_CORTEX_M33) && defined(CONFIG_TRUSTED_EXECUTION_SECURE)
 	MPU_REGION_ENTRY(
 		"M33SCODE",
@@ -81,7 +87,7 @@ static const struct arm_mpu_region mpu_regions[] = {
 	 * CM33 image. It is empty on the secure CM33 build and unused on the
 	 * CM55, so do not spend a HW MPU region on it there.
 	 */
-#if DT_NODE_EXISTS(DT_NODELABEL(m33_code)) && \
+#if DT_NODE_EXISTS(DT_NODELABEL(m33_code)) && defined(CONFIG_XIP) && \
 	defined(CONFIG_CPU_CORTEX_M33) && !defined(CONFIG_TRUSTED_EXECUTION_SECURE)
 	MPU_REGION_ENTRY(
 		"M33CODE",

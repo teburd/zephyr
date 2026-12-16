@@ -9,7 +9,10 @@ set(hal_dir ${ZEPHYR_HAL_INFINEON_MODULE_DIR}/mtb-dsl-pse8xxgp/hal)
 set(pdl_drv_dir ${pdl_dir}/drivers)
 set(pdl_dev_edge_dir ${pdl_dir}/devices)
 
-if(CONFIG_CPU_CORTEX_M33 AND CONFIG_TRUSTED_EXECUTION_SECURE)
+if(CONFIG_CPU_CORTEX_M33 AND NOT CONFIG_XIP)
+  # The whole image already runs from SRAM.
+  set(sram_code RAM)
+elseif(CONFIG_CPU_CORTEX_M33 AND CONFIG_TRUSTED_EXECUTION_SECURE)
   set(sram_code M33SCODE)
 elseif(CONFIG_CPU_CORTEX_M33)
   set(sram_code M33CODE)
