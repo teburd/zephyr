@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-&ipc1 {
+&ipc_app {
 	status = "okay";
 };
 
@@ -14,7 +14,7 @@
 		compatible = "infineon,mbox";
 		#mbox-cells = <1>;
 		interrupt-parent = <&nvic>;
-		ipc-configs = <&ipc1 3 5>, <&ipc1 4 6>, <&ipc1 5 7>;
+		ipc-configs = <&ipc_app 3 5>, <&ipc_app 4 6>, <&ipc_app 5 7>;
 		interrupts = <52 4>, <53 4>, <54 4>;
 		status = "okay";
 	};

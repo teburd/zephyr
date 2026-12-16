@@ -67,7 +67,9 @@
 			status = "disabled";
 		};
 
-		/* System-reserved: channels 0-3, 8-10; interrupts 0-2, 6-7.
+		/* SYSCPUSS IPC instance, reachable from both cores.
+		 *
+		 * System-reserved: channels 0-3, 8-10; interrupts 0-2, 6-7.
 		 * ch0 and 1 are used for communication with the secure enclave
 		 * ch2 is used to monitor RRAM operations
 		 * ch3 is used to handle PDL semaphores
@@ -76,7 +78,7 @@
 		 * intr2 is used for the RRAM
 		 * Application-usable: channels 4-7, 11-15; interrupts 3-5.
 		 */
-		ipc0: ipc@422a0000 {
+		ipc_sys: ipc@422a0000 {
 			compatible = "infineon,ipc";
 			reg = <0x422a0000 0x1200>;
 			#ipc-config-cells = <2>;
@@ -1517,13 +1519,16 @@
 			status = "disabled";
 		};
 
-		/* System-reserved: channels 0, 1, 15; interrupts 0-4.
+		/* APPCPUSS IPC instance, reachable from both cores. It lives in
+		 * the PD1 power domain, so it is only usable while PD1 is on.
+		 *
+		 * System-reserved: channels 0, 1, 15; interrupts 0-4.
 		 * ch0 is reserved
 		 * ch1 and 15 are used by SRF
 		 * intr 0-4 are used by SRF
 		 * Application-usable: channels 2-14; interrupts 5-7.
 		 */
-		ipc1: ipc@441d0000 {
+		ipc_app: ipc@441d0000 {
 			compatible = "infineon,ipc";
 			reg = <0x441d0000 0x1200>;
 			#ipc-config-cells = <2>;
