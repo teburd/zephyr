@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+config INFINEON_PSE84_SOCMEM
+	bool "Infineon PSOC Edge E84 system memory controller"
+	default y
+	depends on DT_HAS_INFINEON_PSE84_SOCMEM_ENABLED
+	depends on PM_DEVICE
+	help
+	  Sets the system memory (SoCMEM) controller up each time its power
+	  domain is turned on.
+
+config INFINEON_PSE84_SOCMEM_INIT_PRIORITY
+	int "System memory controller init priority"
+	default 51
+	depends on INFINEON_PSE84_SOCMEM
+	help
+	  It has to be after the power domains.
