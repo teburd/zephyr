@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  System memory controller (SoCMEM) of a PSOC Edge E84. It is set up each
+  time its power domain is turned on, before the memory itself is powered
+  through its own power domain.
+
+compatible: "infineon,pse84-socmem"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+
+  power-domains:
+    required: true
+
+  infineon,peri-slaves:
+    type: phandle-array
+    specifier-space: peri-slave
+    required: true
+    description: The controller's slave in its peripheral group.

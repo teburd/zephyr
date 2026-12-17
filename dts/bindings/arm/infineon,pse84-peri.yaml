@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Peripheral interconnect of a PSOC Edge E84. Its peripheral groups hold a
+  clock enable and a reset per slave; a slave is named
+  <&peri group slave>.
+
+compatible: "infineon,pse84-peri"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+
+  "#peri-slave-cells":
+    type: int
+    required: true
+    const: 2
+
+peri-slave-cells:
+  - group
+  - slave

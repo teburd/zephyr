@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Infineon PSOC Edge power mode block. Holds the power domain dependency
+  matrix and the clock selection shared by the power policy units.
+
+compatible: "infineon,pse84-pwrmode"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+    description: |
+      The dependency matrix and PPU block, then the system resources power
+      control registers. The second is left out by an image that is not
+      given those registers; it then cannot release the PD1 pin freeze.
+
+  reg-names:
+    required: true
+    description: Must be "pdcm", then optionally "pwrctl".

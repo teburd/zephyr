@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  CM55 side of the stop handshake with the Cortex-M33 that owns power on a
+  PSOC Edge E84. See infineon,pse84-cm55 for the other side.
+
+compatible: "infineon,pse84-cm55-agent"
+
+include: base.yaml
+
+properties:
+  infineon,control-region:
+    type: phandle
+    required: true
+    description: |
+      Memory shared with the owner that holds the control block. It has to
+      stay powered while the CM55 is off.
+
+  mboxes:
+    required: true
+
+  mbox-names:
+    required: true
+    description: Must be "request", the channel that signals the owner.

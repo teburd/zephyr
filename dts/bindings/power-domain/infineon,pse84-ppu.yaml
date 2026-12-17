@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  A power domain controlled by an Arm power policy unit (PPU), with its
+  dependencies held in the Infineon power domain dependency matrix.
+
+  Turning the domain on writes the on-policy as the lowest mode the PPU may
+  drop to, sets the listed dependencies, and waits for the PPU to report ON.
+  Turning it off writes OFF as the policy and clears the dependencies; the
+  PPU then powers the domain down once nothing in it is active.
+
+compatible: "infineon,pse84-ppu"
+
+include: [base.yaml, power-domain.yaml]
+
+properties:
+  reg:
+    required: true
+
+  "#power-domain-cells":
+    const: 0
+
+  infineon,pwrmode:
+    type: phandle
+    required: true
+    description: Power mode block holding the dependency matrix.
+
+  infineon,on-policy:
+    type: int
+    default: 8
+    description: |
+      Lowest power mode the PPU may drop to while the domain is on, one of
+      the IFX_PPU_MODE_* values.
+
+  infineon,policy-after-on:
+    type: boolean
+    description: |
+      Write the policy only after the domain reports ON. For a PPU whose
+      registers are inside a domain that is powered through its parent.
+
+  infineon,pdcm-sense:
+    type: array
+    description: |
+      Pairs <host dest> of IFX_PDCM_* ids. While this domain is on, the host
+      domain is kept on whenever the dest domain is on.
+
+  infineon,pdcm-clear:
+    type: array
+    description: |
+      Pairs <host dest> of dependencies left by boot code that are cleared
+      when this domain is turned on.
+
+  infineon,clk-select:
+    type: int
+    description: Value written to the power mode block's clock selection.
+
+  infineon,wait-off:
+    type: boolean
+    description: |
+      Wait for the PPU to report OFF when the domain is turned off. Only
+      for a PPU whose registers stay readable with the domain off.
+
+  clocks:
+    description: |
+      Clock the domain needs before it can power up. The domain is only
+      turned on once this clock's device is ready.
+
+  infineon,power-up-delay-us:
+    type: int
+    default: 0
+    description: |
+      Time to wait before the first access to the PPU when turning the
+      domain on. For a PPU whose registers are inside a domain that is
+      powered through its parent.
+
+  infineon,release-io-freeze:
+    type: boolean
+    description: |
+      Release the PD1 pin freeze once the domain is on.

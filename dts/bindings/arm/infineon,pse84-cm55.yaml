@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  The Cortex-M55 of a PSOC Edge E84, as seen from the Cortex-M33 that starts
+  and stops it.
+
+compatible: "infineon,pse84-cm55"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+    description: |
+      CM55 control block ("ctl"), the access port control register
+      ("apctl") and the memory the core reads its first vectors from when
+      it leaves reset ("vectors"). An image that is not given the access
+      port control register leaves "apctl" out and has no say over CM55
+      debug.
+
+  reg-names:
+    required: true
+
+  power-domains:
+    required: true
+
+  execution-memory:
+    type: phandle
+    required: true
+    description: |
+      Memory holding the image the CM55 is started in, with its vector
+      table at the start. The image that owns the CM55 reads the reset
+      vector before it releases the core, and refuses to start it when
+      the vector is not code inside this memory. So it has to be able to
+      read this memory.
+
+  infineon,vector-offset:
+    type: int
+    default: 0
+    description: |
+      Where the vector table is in the execution memory. The size of the
+      image header when the image has one, as an image that MCUboot loads
+      does. The default is an image with no header.
+
+  infineon,control-region:
+    type: phandle
+    required: true
+    description: |
+      Memory shared with the CM55 that holds the control block of the stop
+      handshake. It has to stay powered while the CM55 is off.
+
+  mboxes:
+    required: true
+
+  mbox-names:
+    required: true
+    description: Must be "request", the channel the CM55 signals on.
+
+  infineon,peri-slaves:
+    type: phandle-array
+    specifier-space: peri-slave
+    description: |
+      Peripheral group slaves the core needs before it runs, enabled each
+      time it is started: its tightly coupled memory.
+
+  infineon,debug-enable:
+    type: boolean
+    description: |
+      Enable the CM55 access port and its invasive and non-invasive debug.
+      Without this the CM55 cannot be debugged.
+
+  infineon,stop-timeout-ms:
+    type: int
+    default: 2000
+    description: |
+      How long a graceful stop waits for the CM55 to park before it is
+      reset and parked. Longer than the image on the CM55 takes to notice
+      a stop and finish what it is doing. The default allows for an image
+      that looks for a stop every 100 ms.
+
