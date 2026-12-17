@@ -1,0 +1,44 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The CM33 image executes from RRAM. Extended boot starts it there when the board
+ * boots from RRAM (kit_pse84_eval: SW6 OFF), and in that case leaves PD1
+ * off and the external flash controller alone. Nothing the CM33 executes
+ * is in PD1.
+ */
+
+/ {
+	chosen {
+		zephyr,flash = &rram0;
+		zephyr,code-partition = &boot_partition;
+	};
+};
+
+/* The CM55 executes from external flash, so its controller is set up each
+ * time the application subsystem is powered.
+ */
+&flash_controller {
+	power-domains = <&pd_appss>;
+};
+
+/* RRAM that is this image's: where it executes from, and its storage. */
+&protection {
+	memory {
+		rram-boot {
+			infineon,region = <&boot_partition>;
+			infineon,controllers = <&mpc_rram>;
+			infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+					  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+		};
+
+		rram-storage {
+			infineon,region = <&storage_partition_rram>;
+			infineon,controllers = <&mpc_rram>;
+			infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+					  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+		};
+	};
+};

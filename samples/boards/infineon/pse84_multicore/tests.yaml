@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  name: PSOC Edge E84 multicore
+common:
+  sysbuild: true
+  tags:
+    - ipc
+    - pm
+  harness: console
+  timeout: 30
+  harness_config:
+    type: multi_line
+    ordered: true
+    regex:
+      - "cm33 up"
+      - "cm55 up, boot 1"
+      - "cm55 is off \\(it asked\\)"
+      - "cm55 up, boot 2"
+
+tests:
+  # The secure CM33 image and the CM55 image, from external flash.
+  sample.boards.infineon.pse84_multicore:
+    platform_allow:
+      - kit_pse84_ai/pse846gps2dbzc4a/m33
+      - kit_pse84_eval/pse846gps2dbzc4a/m33
+    integration_platforms:
+      - kit_pse84_ai/pse846gps2dbzc4a/m33
+
+  # The secure CM33 image copied to SRAM by extended boot.
+  sample.boards.infineon.pse84_multicore.ram:
+    platform_allow:
+      - kit_pse84_ai/pse846gps2dbzc4a/m33
+      - kit_pse84_eval/pse846gps2dbzc4a/m33
+    integration_platforms:
+      - kit_pse84_ai/pse846gps2dbzc4a/m33
+    extra_args:
+      - SB_CONFIG_CM33_RUNS_FROM_RAM=y
+
+  # The secure CM33 image in RRAM, for a board that boots from RRAM.
+  sample.boards.infineon.pse84_multicore.rram:
+    platform_allow:
+      - kit_pse84_eval/pse846gps2dbzc4a/m33
+    integration_platforms:
+      - kit_pse84_eval/pse846gps2dbzc4a/m33
+    extra_args:
+      - SB_CONFIG_CM33_RUNS_FROM_RRAM=y
+
+  # TF-M, the non-secure CM33 image and the CM55 image.
+  sample.boards.infineon.pse84_multicore.tfm:
+    platform_allow:
+      - kit_pse84_ai/pse846gps2dbzc4a/m33/ns
+      - kit_pse84_eval/pse846gps2dbzc4a/m33/ns
+    integration_platforms:
+      - kit_pse84_ai/pse846gps2dbzc4a/m33/ns
+
+  # MCUboot in RRAM in front of the three images above.
+  sample.boards.infineon.pse84_multicore.tfm_mcuboot:
+    build_only: true
+    platform_allow:
+      - kit_pse84_eval/pse846gps2dbzc4a/m33/ns
+    integration_platforms:
+      - kit_pse84_eval/pse846gps2dbzc4a/m33/ns
+    extra_args:
+      - SB_CONFIG_BOOTLOADER_MCUBOOT=y

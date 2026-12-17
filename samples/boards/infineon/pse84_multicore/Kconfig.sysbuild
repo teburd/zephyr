@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+source "share/sysbuild/Kconfig"
+
+config REMOTE_BOARD
+	string
+	default "kit_pse84_eval/pse846gps2dbzc4a/m55" if $(BOARD) = "kit_pse84_eval"
+	default "kit_pse84_ai/pse846gps2dbzc4a/m55" if $(BOARD) = "kit_pse84_ai"
+	help
+	  Board target the CM55 image is built for.
+
+choice CM33_RUNS_FROM
+	prompt "Where the secure CM33 image runs from"
+	default CM33_RUNS_FROM_FLASH
+	help
+	  Only for the build with no TF-M, where the CM33 image is the secure
+	  one.
+
+config CM33_RUNS_FROM_FLASH
+	bool "External flash"
+
+config CM33_RUNS_FROM_RRAM
+	bool "RRAM"
+	help
+	  For a board that boots from RRAM. Nothing the CM33 executes is in
+	  PD1 then, so PD1 goes off while the CM55 is off.
+
+config CM33_RUNS_FROM_RAM
+	bool "SRAM, copied there from external flash by extended boot"
+	help
+	  Nothing the CM33 executes is in PD1 then, so PD1 goes off while the
+	  CM55 is off.
+
+endchoice

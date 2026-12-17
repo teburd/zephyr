@@ -1,0 +1,153 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The secure CM33 image owns power and protection and starts the CM55.
+ * There is no TF-M and no non-secure CM33 image.
+ */
+
+/* The power domains, the protection controllers and the CM55. */
+#include <infineon/edge/pse84/pse84_cm55_s.dtsi>
+#include "../shared_memory.dtsi"
+
+&ipc_sys {
+	status = "okay";
+};
+
+/ {
+	chosen {
+		zephyr,log-ipc = &ipc0;
+	};
+
+	/* The link the CM55 image logs through. */
+	ipc {
+		ipc0: ipc0 {
+			compatible = "zephyr,ipc-icmsg";
+			tx-region = <&ipc_m33_to_m55>;
+			rx-region = <&ipc_m55_to_m33>;
+			dcache-alignment = <32>;
+			/* The CM55 comes and goes; both sides notice and bind again. */
+			unbound = "enable";
+			mboxes = <&mbox0 0>, <&mbox0 1>;
+			mbox-names = "tx", "rx";
+			status = "okay";
+		};
+	};
+
+	mbox0: mbox {
+		compatible = "infineon,mbox";
+		#mbox-cells = <1>;
+		interrupt-parent = <&nvic>;
+
+		/* log tx, log rx, requests of the CM55 about itself */
+		ipc-configs = <&ipc_sys 4 4>, <&ipc_sys 5 3>, <&ipc_sys 6 5>;
+		interrupts = <74 4>, <73 4>, <75 4>;
+		status = "okay";
+	};
+};
+
+/* The CM55 is a device of this image, which starts and stops it. */
+&cm55 {
+	execution-memory = <&m55_xip>;
+	infineon,control-region = <&cm55_control>;
+	mboxes = <&mbox0 2>;
+	mbox-names = "request";
+	zephyr,pm-device-runtime-auto;
+	status = "okay";
+};
+
+/ {
+	/* Who may access which memory and peripherals. The CM33 runs in
+	 * context 2 only, the CM55 always in context 6.
+	 */
+	protection: protection {
+		compatible = "infineon,pse84-protection";
+		/* Applied once everything the CM55 needs is powered and
+		 * before the CM55 domain is turned on.
+		 */
+		power-domains = <&pd_socmem>;
+		infineon,role-contexts = <2 2 2 6 7 5>;
+		/* The CM55 reaches only what is listed for it. */
+		infineon,deny-by-default = <IFX_ROLE_CM55>;
+		/* Non-secure: the aliases of code, data and peripherals that
+		 * have bit 28 clear.
+		 */
+		infineon,sau-regions = <0x00000000 0x10000000>,
+				       <0x20000000 0x10000000>,
+				       <0x40000000 0xc0000000>;
+
+		memory {
+			/* This image reads the CM55 image's vector table
+			 * before it starts the CM55.
+			 */
+			cm55-code {
+				infineon,region = <&m55_xip>;
+				infineon,controllers = <&mpc_smif0_cache &mpc_smif0_axi>;
+				infineon,access = <IFX_ROLE_CM33_S (IFX_ACC_R | IFX_ACC_NS)>,
+						  <IFX_ROLE_CM55 (IFX_ACC_R | IFX_ACC_NS)>;
+			};
+
+			cm55-data {
+				infineon,region = <&m55_data>;
+				infineon,controllers = <&mpc_socmem>;
+				infineon,access = <IFX_ROLE_CM55 (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			/* The CM33 uses what it shares with the CM55 through
+			 * the non-secure alias.
+			 */
+			cm55-control {
+				infineon,region = <&cm55_control>;
+				infineon,controllers = <&mpc_sram1>;
+				infineon,access = <IFX_ROLE_CM33_S (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_CM55 (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			ipc-to-cm55 {
+				infineon,region = <&ipc_m33_to_m55>;
+				infineon,controllers = <&mpc_sram1>;
+				infineon,access = <IFX_ROLE_CM33_S (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_CM55 (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			ipc-to-cm33 {
+				infineon,region = <&ipc_m55_to_m33>;
+				infineon,controllers = <&mpc_sram1>;
+				infineon,access = <IFX_ROLE_CM33_S (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_CM55 (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+		};
+
+		peripherals {
+			mailbox {
+				infineon,peripherals = <&ppc_ipc_sys_app>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ROLE_CM55>;
+			};
+		};
+	};
+};
+
+/* A domain, and what is set up in it, is on only while something in it is
+ * in use.
+ */
+&pd1 {
+	zephyr,pm-device-runtime-auto;
+};
+
+&pd_appss {
+	zephyr,pm-device-runtime-auto;
+};
+
+&socmem_ctl {
+	zephyr,pm-device-runtime-auto;
+};
+
+&pd_socmem {
+	zephyr,pm-device-runtime-auto;
+};
+
+&pd_cm55 {
+	zephyr,pm-device-runtime-auto;
+};

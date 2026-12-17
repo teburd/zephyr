@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* GPIO port 20 (the RGB LED) is handed to the CM55 as a whole, pin mux
+ * included, and so is not a device of this image. A port can only be given
+ * away when this image uses none of its pins.
+ */
+
+&protection {
+	peripherals {
+		cm55-leds {
+			infineon,peripherals = <&ppc_gpio_prt20>;
+			infineon,access = <IFX_ROLE_CM55>;
+		};
+	};
+};
+
+&gpio_prt20 {
+	status = "disabled";
+};

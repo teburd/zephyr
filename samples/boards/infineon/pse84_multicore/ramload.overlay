@@ -1,0 +1,36 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The CM33 image runs from secure SRAM. The image is still stored in external flash;
+ * the boot ROM's extended boot copies it to SRAM and starts it there, so
+ * nothing the CM33 executes is in PD1.
+ */
+
+/* The image covers the code-in-SRAM window; nothing may be placed there. */
+/delete-node/ &m33s_code;
+
+/* Extended boot set the external flash controller up, and that is lost when
+ * PD1 goes off. The CM55 executes from that flash, so the controller is set
+ * up again each time the application subsystem is powered.
+ */
+&flash_controller {
+	power-domains = <&pd_appss>;
+};
+
+
+/ {
+	chosen {
+		zephyr,sram = &m33s_ram;
+	};
+
+	/* Above the area the application note gives as the lowest load
+	 * address, up to the end of the secure data region.
+	 */
+	m33s_ram: memory@34008000 {
+		compatible = "mmio-sram";
+		reg = <0x34008000 DT_SIZE_K(320)>;
+	};
+};
