@@ -63,3 +63,54 @@ serial port, one is host another is remote:
    [00:00:00.006,378] <inf> remote: Perform sends for 1000 [ms]
    [00:00:01.006,164] <inf> remote: Sent 236797 [Bytes] over 1000 [ms]
    [00:00:01.006,195] <inf> remote: IPC-service REMOTE demo ended
+
+Building the application for the PSOC™ Edge E84 kits
+****************************************************
+
+On :zephyr:board:`kit_pse84_eval` and :zephyr:board:`kit_pse84_ai` the host
+image runs on the CM33 and the remote image on the CM55. The CM33 image is the
+one to build, and sysbuild adds the CM55 one. ``west flash`` programs both.
+
+.. zephyr-app-commands::
+   :zephyr-app: samples/subsys/ipc/ipc_service/icmsg
+   :board: kit_pse84_eval/pse846gps2dbzc4a/m33
+   :goals: flash
+   :west-args: --sysbuild
+
+The CM55 is a device of the CM33 image, in a power domain of its own inside
+those of the system memory and the application subsystem. The host image takes
+it into use when it has started (``CONFIG_INFINEON_PSE84_CM55_AUTOSTART``),
+which turns the domains on in order and releases the core:
+
+.. code-block:: console
+
+   *** Booting Zephyr OS build v4.5.0 ***
+   [00:00:00.000,000] <inf> pd_ifx_ppu: power-domain@52413000 on
+   [00:00:00.000,000] <inf> pd_ifx_ppu: power-domain@54100000 on
+   [00:00:00.000,000] <inf> pd_ifx_ppu: power-domain@54660000 on
+   [00:00:00.001,000] <inf> pd_ifx_ppu: power-domain@54101000 on
+   [00:00:00.003,000] <inf> ifx_cm55: cm55 released, boot 1, vectors at 0x60580000
+   [00:00:00.003,000] <inf> host: IPC-service HOST demo started
+   [00:00:00.060,000] <inf> host: Ep bounded
+   [00:00:00.061,000] <inf> host: Perform sends for 1000 [ms]
+   [00:00:01.061,000] <inf> host: Sent 352710 [Bytes] over 1000 [ms]
+   [00:00:01.061,000] <inf> host: Wait 500ms. Let remote core finish its sends
+   [00:00:01.561,000] <inf> host: Received 369337 [Bytes] in total
+   [00:00:01.561,000] <inf> host: IPC-service HOST demo ended
+
+Both kits bring out a single UART, which the host image uses, so the remote
+image is built without a console. The host log reports the bytes it sent and
+the bytes the remote sent back, which covers both directions.
+
+The two images talk over channels of the SYSCPUSS IPC block and exchange the
+data through the last 12 kB of SRAM bank 1, which the overlays take off the top
+of the non-secure CM33 data region. Neither image of this sample uses that
+region, but an application that runs a non-secure CM33 image as well has to
+place the buffers somewhere else.
+
+What the CM55 may reach is in the ``protection`` node of the host image's
+overlay: its code, its data, the shared buffers and the mailbox. Everything
+else is denied to it, so the remote image is built without a console, clock
+control and GPIO, because a driver initializing another peripheral would take a
+bus fault. A CM55 application that needs a peripheral of its own adds it to
+that node.

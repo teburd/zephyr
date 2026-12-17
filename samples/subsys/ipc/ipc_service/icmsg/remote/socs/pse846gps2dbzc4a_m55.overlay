@@ -1,0 +1,70 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+&ipc_sys {
+	status = "okay";
+};
+
+/* The last 12 kB of SRAM bank 1, off the top of the non-secure CM33 data
+ * region, which neither image of this sample uses: the control block the two
+ * cores keep about the CM55, and one buffer for each direction.
+ */
+&m33_data {
+	reg = <0x240bd000 DT_SIZE_K(244)>;
+};
+
+/ {
+	reserved-memory {
+		cm55_control: memory@240fa000 {
+			reg = <0x240fa000 DT_SIZE_K(4)>;
+		};
+
+		ipc_m33_to_m55: memory@240fb000 {
+			reg = <0x240fb000 DT_SIZE_K(4)>;
+		};
+
+		ipc_m55_to_m33: memory@240fc000 {
+			reg = <0x240fc000 DT_SIZE_K(4)>;
+		};
+	};
+};
+
+/ {
+	/* The other side of what the CM33 image keeps about this core. */
+	cm55-agent {
+		compatible = "infineon,pse84-cm55-agent";
+		infineon,control-region = <&cm55_control>;
+		mboxes = <&mbox0 2>;
+		mbox-names = "request";
+	};
+
+	ipc {
+		ipc0: ipc0 {
+			compatible = "zephyr,ipc-icmsg";
+			tx-region = <&ipc_m55_to_m33>;
+			rx-region = <&ipc_m33_to_m55>;
+			dcache-alignment = <32>;
+			mboxes = <&mbox0 0>, <&mbox0 1>;
+			mbox-names = "tx", "rx";
+			status = "okay";
+		};
+	};
+
+	mbox0: mbox {
+		compatible = "infineon,mbox";
+		#mbox-cells = <1>;
+		interrupt-parent = <&nvic>;
+
+		/* 0: CM55 -> CM33, channel 5 notifying interrupt structure 3
+		 * 1: CM33 -> CM55, channel 4 notifying interrupt structure 4
+		 * 2: requests of this core about itself, channel 6 and structure 5
+		 */
+		ipc-configs = <&ipc_sys 5 3>, <&ipc_sys 4 4>, <&ipc_sys 6 5>;
+		interrupts = <28 4>, <29 4>, <30 4>;
+		status = "okay";
+	};
+};
