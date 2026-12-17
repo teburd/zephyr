@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# What the MCUboot configuration of this board is built with. The kit is
+# not provisioned for secure boot, so images are not signed.
+choice MCUBOOT_MODE
+	default MCUBOOT_MODE_SWAP_USING_MOVE
+endchoice
+
+choice BOOT_SIGNATURE_TYPE
+	default BOOT_SIGNATURE_TYPE_NONE
+endchoice
