@@ -18,3 +18,32 @@ config INFINEON_PSE84_SOCMEM_INIT_PRIORITY
 	depends on INFINEON_PSE84_SOCMEM
 	help
 	  It has to be after the power domains.
+
+config INFINEON_PSE84_CM55
+	bool "Infineon PSOC Edge E84 Cortex-M55 coprocessor"
+	default y
+	depends on DT_HAS_INFINEON_PSE84_CM55_ENABLED
+	depends on PM_DEVICE
+	depends on MBOX
+	help
+	  The Cortex-M55 as a device of the Cortex-M33 image, started and
+	  stopped with ifx_core_start() and ifx_core_stop(). Starting it
+	  turns the power domains it is in on and releases the core. Stopping
+	  it parks the core, by a handshake with the image that runs there or
+	  by a reset when that image does not answer, so that its power
+	  domains can be turned off.
+
+config INFINEON_PSE84_CM55_INIT_PRIORITY
+	int "CM55 coprocessor init priority"
+	default 51
+	depends on INFINEON_PSE84_CM55
+	help
+	  It has to be after the power domains and the mailbox.
+
+config INFINEON_PSE84_CM55_AUTOSTART
+	bool "Start the Cortex-M55 when the system starts"
+	depends on INFINEON_PSE84_CM55
+	help
+	  The Cortex-M55 is started at the end of system initialisation. For
+	  an image that only needs the Cortex-M55 to run, and does not start
+	  and stop it itself with ifx_core_start() and ifx_core_stop().

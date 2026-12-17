@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+config INFINEON_PSE84_CM55_AGENT
+	bool "Infineon PSOC Edge E84 Cortex-M55 stop handshake"
+	default y
+	depends on DT_HAS_INFINEON_PSE84_CM55_AGENT_ENABLED
+	depends on MBOX
+	select CACHE_MANAGEMENT
+	help
+	  Cortex-M55 side of the stop handshake with the Cortex-M33 that owns
+	  power: asks to be stopped, notices when it is told to stop, and
+	  parks the core so that its power domain can be turned off.

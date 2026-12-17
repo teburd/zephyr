@@ -64,6 +64,8 @@ zephyr_sources(mpu_regions.c)
 zephyr_sources_ifdef(CONFIG_INFINEON_PSE84_PROTECTION pse84_protection.c)
 zephyr_sources_ifdef(CONFIG_INFINEON_PSE84_POWER_SERVICE pse84_power_service.c)
 zephyr_sources_ifdef(CONFIG_INFINEON_PSE84_SOCMEM pse84_socmem.c)
+zephyr_sources_ifdef(CONFIG_INFINEON_PSE84_CM55 pse84_cm55.c pse84_cm55_park.S)
+zephyr_sources_ifdef(CONFIG_INFINEON_PSE84_CM55_AGENT pse84_cm55_agent.c)
 
 # Register sequences and requests that the secure image TF-M builds uses too
 zephyr_include_directories(shared)
