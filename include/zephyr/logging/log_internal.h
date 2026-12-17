@@ -68,8 +68,8 @@ void z_log_free(void *buf);
 /* Initialize runtime filters */
 void z_log_runtime_filters_init(void);
 
-/* Initialize links. */
-void z_log_links_initiate(void);
+/* Initialize the link data, and when asked also initiate the links. */
+void z_log_links_initiate(bool initiate);
 
 /* Activate links.
  * Attempt to activate links,

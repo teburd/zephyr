@@ -106,6 +106,10 @@ K_SEM_DEFINE(log_process_thread_sem, 0, 1);
 
 static atomic_t initialized;
 static bool panic_mode;
+/* Set once a panic starts to flush. The panic owner cannot tell: it is no
+ * thread when the panic comes from an interrupt or before the kernel runs.
+ */
+static bool panic_flush;
 static atomic_t backend_attached;
 static atomic_t buffered_cnt;
 static atomic_t dropped_cnt;
@@ -335,7 +339,7 @@ static uint32_t activate_foreach_backend(uint32_t mask)
 	return mask;
 }
 
-static uint32_t z_log_init(bool blocking, bool can_sleep)
+static uint32_t z_log_init(bool blocking, bool can_sleep, bool links)
 {
 	uint32_t mask = 0;
 
@@ -356,7 +360,7 @@ static uint32_t z_log_init(bool blocking, bool can_sleep)
 	}
 
 	if (IS_ENABLED(CONFIG_LOG_MULTIDOMAIN)) {
-		z_log_links_initiate();
+		z_log_links_initiate(links);
 	}
 
 	int backend_index = 0;
@@ -399,7 +403,7 @@ static uint32_t z_log_init(bool blocking, bool can_sleep)
 
 void log_init(void)
 {
-	(void)z_log_init(true, true);
+	(void)z_log_init(true, true, true);
 }
 
 void log_thread_trigger(void)
@@ -572,7 +576,11 @@ void z_impl_log_panic(void)
 	/* If panic happened early logger might not be initialized.
 	 * Forcing initialization of the logger and auto-starting backends.
 	 */
-	(void)z_log_init(true, false);
+	/* A panic before the logging was initialised only needs the backends.
+	 * Starting the links to other domains would begin inter-processor
+	 * communication from the fatal error path.
+	 */
+	(void)z_log_init(true, false, false);
 
 	if (!panic_begin()) {
 		return;
@@ -593,6 +601,7 @@ void z_impl_log_panic(void)
 
 	if (!IS_ENABLED(CONFIG_LOG_MODE_IMMEDIATE)) {
 		/* Flush */
+		panic_flush = true;
 		while (log_process() == true) {
 		}
 	}
@@ -981,7 +990,10 @@ union log_msg_generic *z_log_msg_claim_oldest(k_timeout_t *backoff)
 	}
 
 	if (msg) {
-		if (CONFIG_LOG_PROCESSING_LATENCY_US > 0) {
+		/* A panic flushes everything now: nothing waits for it, and the
+		 * newest messages are the ones that say what went wrong.
+		 */
+		if (CONFIG_LOG_PROCESSING_LATENCY_US > 0 && !panic_flush) {
 			int32_t diff = t_min - (timestamp_func() - proc_latency);
 
 			if (diff > 0) {
@@ -1168,7 +1180,7 @@ static void log_process_thread_func(void *dummy1, void *dummy2, void *dummy3)
 	__ASSERT_NO_MSG(log_backend_count_get() > 0);
 	uint32_t links_active_mask = 0xFFFFFFFF;
 	uint8_t domain_offset = 0;
-	uint32_t activate_mask = z_log_init(false, false);
+	uint32_t activate_mask = z_log_init(false, false, true);
 	k_timeout_t timeout;
 
 	if (IS_ENABLED(CONFIG_LOG_MULTIDOMAIN) || (activate_mask != 0)) {
@@ -1245,7 +1257,7 @@ static int enable_logger(void)
 					K_NO_WAIT));
 		k_thread_name_set(&logging_thread, "logging");
 	} else {
-		(void)z_log_init(false, false);
+		(void)z_log_init(false, false, true);
 	}
 
 	return 0;

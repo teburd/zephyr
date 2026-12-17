@@ -621,11 +621,15 @@ uint32_t log_frontend_filter_get(int16_t source_id, bool runtime)
 	return filter_get(LOG_FRONTEND_SLOT_ID, Z_LOG_LOCAL_DOMAIN_ID, source_id, runtime);
 }
 
-void z_log_links_initiate(void)
+void z_log_links_initiate(bool initiate)
 {
 	int err;
 
 	cache_init();
+
+	if (!initiate) {
+		return;
+	}
 
 	STRUCT_SECTION_FOREACH(log_link, link) {
 #ifdef CONFIG_MPSC_PBUF
