@@ -1,0 +1,91 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Power domains of the PSOC Edge E84, as the secure CM33 image sees them:
+ * PD1, the application subsystem in it, the system memory and the CM55
+ * core, and what has to be set up as each comes on. An image that owns
+ * power includes this and puts its devices in the domains.
+ */
+
+#include <zephyr/dt-bindings/misc/infineon-pse84-power.h>
+
+/ {
+	pwrmode: power-controller@52410000 {
+		compatible = "infineon,pse84-pwrmode";
+		reg = <0x52410000 0x6000>, <0x52401000 0x8>;
+		reg-names = "pdcm", "pwrctl";
+	};
+
+	/* PD1. While it is on, the application subsystem follows the CM33. */
+	pd1: power-domain@52413000 {
+		compatible = "infineon,pse84-ppu";
+		reg = <0x52413000 0x1000>;
+		#power-domain-cells = <0>;
+		infineon,pwrmode = <&pwrmode>;
+		infineon,on-policy = <IFX_PPU_MODE_FULL_RET>;
+		infineon,pdcm-sense = <IFX_PDCM_APPCPUSS IFX_PDCM_SYSCPU>;
+		infineon,clk-select = <4>;
+		clocks = <&clk_hf1>;
+		infineon,wait-off;
+	};
+
+	/* Application subsystem: buses, PERI1, PPC1. Its PPU is inside PD1. */
+	pd_appss: power-domain@54100000 {
+		compatible = "infineon,pse84-ppu";
+		reg = <0x54100000 0x1000>;
+		#power-domain-cells = <0>;
+		power-domains = <&pd1>;
+		infineon,pwrmode = <&pwrmode>;
+		infineon,on-policy = <IFX_PPU_MODE_FULL_RET>;
+		infineon,policy-after-on;
+		infineon,power-up-delay-us = <12>;
+		infineon,release-io-freeze;
+	};
+
+	/* Peripheral groups of the application subsystem. */
+	peri1_groups: peri-groups@54000000 {
+		compatible = "infineon,pse84-peri";
+		reg = <0x54000000 0x8000>;
+		#peri-slave-cells = <2>;
+	};
+
+	/* System memory controller, set up before the memory is powered. */
+	socmem_ctl: socmem@54640000 {
+		compatible = "infineon,pse84-socmem";
+		reg = <0x54640000 0x20000>;
+		power-domains = <&pd_appss>;
+		infineon,peri-slaves = <&peri1_groups 2 1>;
+	};
+
+	/* System memory. While it is on, it follows the CM33. The CM55 image
+	 * keeps its data there, so the CM55 domain is below it, and so is
+	 * everything that has to be in place before the CM55 runs.
+	 */
+	pd_socmem: power-domain@54660000 {
+		compatible = "infineon,pse84-ppu";
+		reg = <0x54660000 0x1000>;
+		#power-domain-cells = <0>;
+		power-domains = <&pd_appss>;
+		infineon,pwrmode = <&pwrmode>;
+		infineon,on-policy = <IFX_PPU_MODE_MEM_RET>;
+		infineon,pdcm-sense = <IFX_PDCM_SOCMEM IFX_PDCM_SYSCPU>;
+		infineon,wait-off;
+		clocks = <&clk_hf2>;
+	};
+
+	/* The CM55 core. While it is on, the CM33 domain stays on. */
+	pd_cm55: power-domain@54101000 {
+		compatible = "infineon,pse84-ppu";
+		reg = <0x54101000 0x1000>;
+		#power-domain-cells = <0>;
+		power-domains = <&pd_socmem>;
+		infineon,pwrmode = <&pwrmode>;
+		infineon,on-policy = <IFX_PPU_MODE_ON>;
+		infineon,pdcm-sense = <IFX_PDCM_SYSCPU IFX_PDCM_APPCPU>;
+		infineon,pdcm-clear = <IFX_PDCM_APPCPU IFX_PDCM_SYSCPU>;
+		infineon,wait-off;
+	};
+};
