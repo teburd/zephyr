@@ -1,0 +1,53 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * What is fixed about a secure CM33 image that starts the CM55 of a PSOC
+ * Edge E84: the power domains, the protection controllers and which domain
+ * each loses its settings with, and the CM55 itself. The image enables the
+ * CM55 and says where its image and its control block are, and has a
+ * protection node that says what the CM55 may reach.
+ */
+
+#include <zephyr/dt-bindings/misc/infineon-pse84-power.h>
+#include <zephyr/dt-bindings/misc/infineon-pse84-protection.h>
+#include <infineon/edge/pse84/pse84_power_s.dtsi>
+#include <infineon/edge/pse84/pse84_protection.dtsi>
+
+/* The CM55 uses the mailbox too, which makes it non-secure, so the secure
+ * CM33 reaches it through the non-secure alias.
+ */
+&ipc_sys {
+	reg = <0x422a0000 0x1200>;
+};
+
+/ {
+	cm55: coprocessor@54160000 {
+		compatible = "infineon,pse84-cm55";
+		reg = <0x54160000 0x2000>, <0x541c1000 0x4>, <0x48000000 0x40>;
+		reg-names = "ctl", "apctl", "vectors";
+		power-domains = <&pd_cm55>;
+		/* its tightly coupled memory */
+		infineon,peri-slaves = <&peri1_groups 4 0>;
+		status = "disabled";
+	};
+};
+
+/* Controllers that lose their settings with a power domain. */
+&mpc_smif0_cache {
+	power-domains = <&pd_appss>;
+};
+
+&mpc_smif0_axi {
+	power-domains = <&pd_appss>;
+};
+
+&mpc_socmem {
+	power-domains = <&pd_socmem>;
+};
+
+&ppc1 {
+	power-domains = <&pd_appss>;
+};

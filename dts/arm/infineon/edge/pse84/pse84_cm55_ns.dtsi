@@ -1,0 +1,49 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * What is fixed about a non-secure CM33 image that starts the CM55 of a PSOC
+ * Edge E84 under TF-M: the power domains, what TF-M protects by default, and
+ * the CM55 itself. TF-M keeps the power registers and applies the
+ * protection, both as this devicetree describes them. The image enables the
+ * CM55 and says where its image and its control block are, and adds what it
+ * shares with the CM55 to the protection node.
+ */
+
+#include <zephyr/dt-bindings/misc/infineon-pse84-power.h>
+#include <zephyr/dt-bindings/misc/infineon-pse84-protection.h>
+#include <infineon/edge/pse84/pse84_power_ns.dtsi>
+#include <infineon/edge/pse84/pse84_tfm_protection.dtsi>
+
+/ {
+	cm55: coprocessor@44160000 {
+		compatible = "infineon,pse84-cm55";
+		/* The access port control register stays with TF-M. */
+		reg = <0x44160000 0x2000>, <0x48000000 0x40>;
+		reg-names = "ctl", "vectors";
+		power-domains = <&pd_cm55>;
+		/* its tightly coupled memory */
+		infineon,peri-slaves = <&peri1_groups 4 0>;
+		status = "disabled";
+	};
+};
+
+/* Loses its settings with its power domain; TF-M puts them back. */
+&mpc_socmem {
+	power-domains = <&pd_socmem>;
+};
+
+/* What the power service works with is secure. The default split leaves the
+ * system memory's power unit to the non-secure world.
+ */
+&protection {
+	peripherals {
+		power {
+			infineon,peripherals = <&ppc_pwrmode &ppc_appss_power
+						&ppc_socmem_power &ppc_cm55_control>;
+			infineon,access = <IFX_ROLE_CM33_S>;
+		};
+	};
+};
