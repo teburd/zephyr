@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+config INFINEON_PSE84_PROTECTION
+	bool "Infineon PSOC Edge E84 protection from devicetree"
+	default y
+	depends on DT_HAS_INFINEON_PSE84_PROTECTION_ENABLED
+	depends on TRUSTED_EXECUTION_SECURE
+	depends on PM_DEVICE
+	help
+	  The secure Cortex-M33 image applies the memory and peripheral
+	  protection that the infineon,pse84-protection devicetree node
+	  describes, in place of the SoC's fixed tables. With TF-M, TF-M
+	  applies the node of the non-secure image.
+
+config INFINEON_PSE84_PROTECTION_INIT_PRIORITY
+	int "Protection init priority"
+	default 53
+	depends on INFINEON_PSE84_PROTECTION
+	help
+	  Priority of the device that applies what is behind controllers in
+	  a power domain. It has to be after the power domains.
