@@ -17,19 +17,28 @@ target_include_directories(ifx_pdl_inc_s
         ${ifx_tfm_board_dir}/spe
 )
 
-# Replace the clock configuration of the board design with one generated
-# from the Zephyr devicetree.
-get_target_property(ifx_bsp_sources ifx_bsp SOURCES)
-list(FILTER ifx_bsp_sources EXCLUDE REGEX "/cycfg_clocks\\.c$")
-set_property(TARGET ifx_bsp PROPERTY SOURCES ${ifx_bsp_sources})
-
+# The set-up code a board design generates is not built. board_init.c takes
+# its place, with the clock configuration from the Zephyr devicetree.
 target_sources(ifx_bsp
     PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/board_init.c
         ${CMAKE_CURRENT_LIST_DIR}/cycfg_clocks.c
 )
 
 target_include_directories(ifx_bsp
     PRIVATE
         ${ZEPHYR_BASE}/include
+        ${ZEPHYR_BINARY_DIR}/include/generated
+)
+
+# The memory layout header in the directory of generated files reads the
+# generated devicetree header, wherever TF-M's layout is used.
+target_include_directories(platform_region_defs
+    INTERFACE
+        ${ZEPHYR_BINARY_DIR}/include/generated
+)
+
+target_include_directories(ifx_pdl_inc_s
+    INTERFACE
         ${ZEPHYR_BINARY_DIR}/include/generated
 )

@@ -170,9 +170,31 @@
 					label = "storage-rram";
 				};
 
-				reserved_security: reserved@63000 {
+				/* TF-M's storage. Its build takes the three areas from here. */
+				tfm_its: tfm_its@63000 {
 					compatible = "zephyr,mapped-partition";
-					reg = <0x63000 0x1d000>;
+					reg = <0x63000 0x2000>;
+					label = "tfm-its";
+					read-only;
+				};
+
+				tfm_ps: tfm_ps@65000 {
+					compatible = "zephyr,mapped-partition";
+					reg = <0x65000 0x4000>;
+					label = "tfm-ps";
+					read-only;
+				};
+
+				tfm_nv_counters: tfm_nv_counters@69000 {
+					compatible = "zephyr,mapped-partition";
+					reg = <0x69000 0x1000>;
+					label = "tfm-nv-counters";
+					read-only;
+				};
+
+				reserved_security: reserved@6a000 {
+					compatible = "zephyr,mapped-partition";
+					reg = <0x6a000 0x16000>;
 					label = "reserved-security";
 					read-only;
 				};
