@@ -149,6 +149,7 @@ config POWER_DOMAIN_ARM_SCMI_INIT_PRIORITY
 endif #POWER_DOMAIN_ARM_SCMI
 
 # zephyr-keep-sorted-start
+rsource "Kconfig.infineon_ppu"
 rsource "Kconfig.nrfs_gdpwr"
 rsource "Kconfig.nrfs_swext"
 rsource "Kconfig.rpi_bcm283x"

@@ -62,6 +62,10 @@ zephyr_sources(security_config/pse84_boot.c)
 
 zephyr_sources(mpu_regions.c)
 zephyr_sources_ifdef(CONFIG_INFINEON_PSE84_PROTECTION pse84_protection.c)
+zephyr_sources_ifdef(CONFIG_INFINEON_PSE84_POWER_SERVICE pse84_power_service.c)
+
+# Register sequences and requests that the secure image TF-M builds uses too
+zephyr_include_directories(shared)
 
 zephyr_sources_ifdef(CONFIG_PM power.c)
 if(NOT CONFIG_TRUSTED_EXECUTION_NONSECURE)

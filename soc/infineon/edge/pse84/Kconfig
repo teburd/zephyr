@@ -40,6 +40,7 @@ config PSOC_EDGE_M55_SRF_SUPPORT
 
 if SOC_SERIES_PSE84_M33
 
+rsource "Kconfig.power"
 rsource "Kconfig.protection"
 
 config SOC_PSE84_M55_ENABLE

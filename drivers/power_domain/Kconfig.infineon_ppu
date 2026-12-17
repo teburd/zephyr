@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+config POWER_DOMAIN_INFINEON_PPU
+	bool "Infineon PSOC Edge power policy unit power domains"
+	default y
+	depends on DT_HAS_INFINEON_PSE84_PPU_ENABLED
+	select DEVICE_DEPS
+	help
+	  Power domains of a PSOC Edge E84, each controlled by an Arm power
+	  policy unit (PPU) and the power domain dependency matrix. A secure
+	  image works the registers. A non-secure image built with TF-M asks
+	  the secure image.
+
+config POWER_DOMAIN_INFINEON_PPU_INIT_PRIORITY
+	int "PPU power domain init priority"
+	default 50
+	depends on POWER_DOMAIN_INFINEON_PPU
+	help
+	  Infineon PPU power domain initialization priority.

@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+config INFINEON_PSE84_POWER_SERVICE
+	bool "Infineon PSOC Edge E84 power through the secure image"
+	default y
+	depends on BUILD_WITH_TFM
+	depends on TFM_PARTITION_PLATFORM
+	depends on DT_HAS_INFINEON_PSE84_PPU_ENABLED || DT_HAS_INFINEON_PSE84_CM55_ENABLED
+	help
+	  The power domains and the Cortex-M55 are turned on and off by the
+	  secure image, which keeps their registers. The power domain and
+	  coprocessor drivers of this image ask it to.
