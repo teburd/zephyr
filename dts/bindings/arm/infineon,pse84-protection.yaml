@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Who may access which memory and which peripherals on a PSOC Edge E84, as
+  plain data. Entries name roles; infineon,role-contexts maps the roles to
+  protection contexts, so the same entries serve different security
+  configurations.
+
+  The device of this node applies the entries: what is behind an always-on
+  controller early at boot, what is behind a controller in a power domain
+  each time this node's power domain is turned on.
+
+  For memory, only the listed contexts of the listed regions are written.
+  For a listed peripheral region, the listed roles replace every context
+  but the two boot code keeps for itself (0 and 1), and the region becomes
+  non-secure when a role of the non-secure world is listed. Entries are
+  applied in the order they are written, so a later entry that names a
+  region again decides it. What no entry names is left as the boot code set
+  it, except for the roles of infineon,deny-by-default.
+
+compatible: "infineon,pse84-protection"
+
+include: base.yaml
+
+properties:
+  infineon,role-contexts:
+    type: array
+    required: true
+    description: |
+      Protection context of each role, indexed by the IFX_ROLE_* values.
+
+  infineon,sau-regions:
+    type: array
+    description: |
+      Three pairs <base size>: the address ranges the CM33 treats as
+      non-secure. TF-M adds its own secure gateway region.
+
+  infineon,deny-by-default:
+    type: array
+    description: |
+      IFX_ROLE_* values. The contexts of these roles are taken out of every
+      block of every memory and out of every peripheral region before the
+      entries are applied, so that such a role reaches only what an entry
+      gives it. The role of the image that applies the node cannot be one
+      of them.
+
+child-binding:
+  description: Group of entries, "memory" or "peripherals".
+  child-binding:
+    description: |
+      One memory region, or one set of peripherals, and the roles that may
+      access it.
+    properties:
+      infineon,region:
+        type: phandle
+        description: |
+          Memory entry: node whose first reg is the region. Any alias of
+          the memory may be used. The region has to be whole blocks of one
+          memory.
+
+      infineon,controllers:
+        type: phandles
+        description: |
+          Memory entry: the infineon,pse84-mpc controllers of the memory
+          the region is in.
+
+      infineon,peripherals:
+        type: phandles
+        description: |
+          Peripheral entry: the infineon,pse84-ppc-group nodes of the
+          peripherals.
+
+      infineon,access:
+        type: array
+        required: true
+        description: |
+          Memory entry: pairs <role access>, an IFX_ROLE_* value and a
+          combination of IFX_ACC_* flags. Peripheral entry: a list of
+          IFX_ROLE_* values.

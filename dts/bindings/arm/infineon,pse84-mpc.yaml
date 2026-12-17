@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Memory protection controller of a PSOC Edge E84: sets, for one memory and
+  per protection context, whether each block may be read and written and
+  whether it is secure or non-secure.
+
+  A controller that is in a power domain names it with power-domains; its
+  settings are lost when that domain goes off.
+
+compatible: "infineon,pse84-mpc"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+
+  infineon,block-size:
+    type: int
+    required: true
+    description: Size in bytes of one protected block.
+
+  infineon,memory-size:
+    type: int
+    required: true
+    description: Size in bytes of the memory behind the controller.
+
+  infineon,first-offset:
+    type: int
+    description: |
+      Offset in the memory of the first block that can be set, when the
+      start of the memory is kept by boot code. Whole blocks. 0 when
+      absent.
+
+  infineon,address-mask:
+    type: int
+    required: true
+    description: |
+      Mask that reduces an address in any alias of the memory to an offset
+      in the memory.
+
+  infineon,secure-enclave:
+    type: boolean
+    description: |
+      The controller is the secure enclave's, as the RRAM's is. It is set
+      by a request to the enclave, in blocks of 4 kB, and not through its
+      registers.

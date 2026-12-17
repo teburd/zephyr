@@ -1,0 +1,162 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Protection controllers of the PSOC Edge E84, at their secure addresses,
+ * and the protection regions that make up a peripheral, for the entries of
+ * an infineon,pse84-protection node. An image that describes protection
+ * includes this.
+ *
+ * Which power domain a controller is in is added by the image that has the
+ * power domain devices.
+ */
+
+#include <zephyr/dt-bindings/misc/infineon-pse84-ppc.h>
+
+/ {
+	protection-controllers {
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		mpc_sram0: mpc@52234000 {
+			compatible = "infineon,pse84-mpc";
+			reg = <0x52234000 0x1000>;
+			infineon,block-size = <0x1000>;
+			infineon,memory-size = <0x80000>;
+			infineon,address-mask = <0x7ffff>;
+		};
+
+		mpc_sram1: mpc@52244000 {
+			compatible = "infineon,pse84-mpc";
+			reg = <0x52244000 0x1000>;
+			infineon,block-size = <0x1000>;
+			infineon,memory-size = <0x80000>;
+			infineon,address-mask = <0x7ffff>;
+		};
+
+		/* The RRAM's controller is set through the secure enclave. What
+		 * can be set is the main and the reclaimed area.
+		 */
+		mpc_rram: mpc@52211000 {
+			compatible = "infineon,pse84-mpc";
+			reg = <0x52211000 0x1000>;
+			infineon,block-size = <0x1000>;
+			infineon,memory-size = <0x6a000>;
+			/* Below this is boot code's. */
+			infineon,first-offset = <0x11000>;
+			infineon,address-mask = <0x7ffff>;
+			infineon,secure-enclave;
+		};
+
+		mpc_socmem: mpc@54642000 {
+			compatible = "infineon,pse84-mpc";
+			reg = <0x54642000 0x1000>;
+			infineon,block-size = <0x2000>;
+			infineon,memory-size = <0x500000>;
+			infineon,address-mask = <0x7fffff>;
+		};
+
+		/* External flash is behind two controllers, one per bus. */
+		mpc_smif0_cache: mpc@54454000 {
+			compatible = "infineon,pse84-mpc";
+			reg = <0x54454000 0x1000>;
+			infineon,block-size = <0x20000>;
+			infineon,memory-size = <0x4000000>;
+			infineon,address-mask = <0x3ffffff>;
+		};
+
+		mpc_smif0_axi: mpc@54463000 {
+			compatible = "infineon,pse84-mpc";
+			reg = <0x54463000 0x1000>;
+			infineon,block-size = <0x20000>;
+			infineon,memory-size = <0x4000000>;
+			infineon,address-mask = <0x3ffffff>;
+		};
+
+		ppc0: ppc@52020000 {
+			compatible = "infineon,pse84-ppc";
+			reg = <0x52020000 0x8000>;
+			infineon,region-count = <319>;
+			#ppc-region-cells = <2>;
+		};
+
+		ppc1: ppc@54020000 {
+			compatible = "infineon,pse84-ppc";
+			reg = <0x54020000 0x8000>;
+			infineon,region-count = <164>;
+			#ppc-region-cells = <2>;
+		};
+	};
+
+	/* What each peripheral is made of. Only some are listed so far. */
+	protection-regions {
+		/* Mailbox structures left to applications: channels 4-7 and
+		 * 11-15, interrupts 3-5 of the system block. The rest belongs to
+		 * the system.
+		 */
+		ppc_ipc_sys_app: ipc-sys-app {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_IPC0_STRUCT4_IPC 4>,
+					       <&ppc0 IFX_PPC0_IPC0_STRUCT11_IPC 5>,
+					       <&ppc0 IFX_PPC0_IPC0_INTR_STRUCT3_INTR 3>;
+		};
+
+		/* Power mode block: the power domain dependency matrix and the
+		 * power policy units of the system domain and of PD1.
+		 */
+		ppc_pwrmode: pwrmode {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_PWRMODE_PWRMODE 1>;
+		};
+
+		/* Application subsystem power: its own power policy unit and the
+		 * CM55's.
+		 */
+		ppc_appss_power: appss-power {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc1 IFX_PPC1_M55APPCPUSS 1>;
+		};
+
+		/* System memory power: its power policy unit and power domain
+		 * registers.
+		 */
+		ppc_socmem_power: socmem-power {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc1 IFX_PPC1_SOCMEM_PPU_SOCMEM_PPU 2>;
+		};
+
+		/* CM55 run control and its non-secure vector base: what starting
+		 * and stopping the core takes. Its secure vector base, its boot
+		 * settings and the access port enables are not part of this.
+		 */
+		ppc_cm55_control: cm55-control {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc1 IFX_PPC1_MXCM55_CM55 1>,
+					       <&ppc1 IFX_PPC1_MXCM55_CM55_NS 1>;
+		};
+
+		/* A GPIO port: its pins, their configuration and pin mux. */
+		ppc_gpio_prt10: gpio-prt10 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_GPIO_PRT10_PRT 1>,
+					       <&ppc0 IFX_PPC0_GPIO_PRT10_CFG 1>,
+					       <&ppc0 IFX_PPC0_HSIOM_PRT10_PRT 1>;
+		};
+
+		ppc_gpio_prt20: gpio-prt20 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_GPIO_PRT20_PRT 1>,
+					       <&ppc0 IFX_PPC0_GPIO_PRT20_CFG 1>,
+					       <&ppc0 IFX_PPC0_HSIOM_PRT20_PRT 1>;
+		};
+
+		ppc_gpio_prt16: gpio-prt16 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_GPIO_PRT16_PRT 1>,
+					       <&ppc0 IFX_PPC0_GPIO_PRT16_CFG 1>,
+					       <&ppc0 IFX_PPC0_HSIOM_PRT16_PRT 1>;
+		};
+	};
+};

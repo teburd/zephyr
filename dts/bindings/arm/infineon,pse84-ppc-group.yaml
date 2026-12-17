@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  The peripheral protection regions that make up one peripheral of a PSOC
+  Edge E84, or one set of registers that is handed out as a unit. SoC
+  description: a table that infineon,pse84-protection entries point into.
+
+compatible: "infineon,pse84-ppc-group"
+
+properties:
+  infineon,ppc-regions:
+    type: phandle-array
+    specifier-space: ppc-region
+    required: true
+    description: |
+      <&controller first count> for each run of protection regions.

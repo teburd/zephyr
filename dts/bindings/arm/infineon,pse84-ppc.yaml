@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Peripheral protection controller of a PSOC Edge E84: sets, per region of
+  peripheral registers, which protection contexts may access it and whether
+  it is secure or non-secure.
+
+  A controller that is in a power domain names it with power-domains; its
+  settings are lost when that domain goes off.
+
+  Regions are named <&controller first count>, with the IFX_PPC0_* and
+  IFX_PPC1_* region indexes.
+
+compatible: "infineon,pse84-ppc"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+
+  infineon,region-count:
+    type: int
+    required: true
+    description: Number of protection regions of the controller.
+
+  "#ppc-region-cells":
+    type: int
+    required: true
+    const: 2
+
+ppc-region-cells:
+  - first
+  - count
