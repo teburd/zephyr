@@ -116,9 +116,10 @@ void soc_early_init_hook(void)
 void soc_late_init_hook(void)
 {
 /* Skip the RRAM set-up when running the MCUBoot as it would interfere with
- * the RRAM configuration.
+ * the RRAM configuration, and when the protection of the devicetree is
+ * applied, which has the RRAM entries in place of the fixed ones.
  */
-#if !defined(CONFIG_MCUBOOT)
+#if !defined(CONFIG_MCUBOOT) && !defined(CONFIG_INFINEON_PSE84_PROTECTION)
 	int err;
 
 	err = mpc_rram_init();

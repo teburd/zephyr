@@ -7,6 +7,43 @@
 
 #include "pse84_s_sau.h"
 
+#include <zephyr/devicetree.h>
+#include <zephyr/toolchain.h>
+#include <zephyr/sys/util.h>
+
+#define PROTECTION DT_COMPAT_GET_ANY_STATUS_OKAY(infineon_pse84_protection)
+
+#if DT_HAS_COMPAT_STATUS_OKAY(infineon_pse84_protection) &&                                        \
+	DT_NODE_HAS_PROP(PROTECTION, infineon_sau_regions)
+
+/* The non-secure address ranges are those the protection node lists. */
+BUILD_ASSERT(CY_SAU_REGION_CNT == 3 && DT_PROP_LEN(PROTECTION, infineon_sau_regions) == 6,
+	     "infineon,sau-regions: three <base size> pairs");
+
+#define SAU_DT_BASE(n) DT_PROP_BY_IDX(PROTECTION, infineon_sau_regions, UTIL_X2(n))
+#define SAU_DT_SIZE(n) DT_PROP_BY_IDX(PROTECTION, infineon_sau_regions, UTIL_INC(UTIL_X2(n)))
+
+#define SAU_DT_CHECK(n, _)                                                                         \
+	BUILD_ASSERT(SAU_DT_SIZE(n) != 0 && (SAU_DT_BASE(n) % 32) == 0 &&                          \
+			     (SAU_DT_SIZE(n) % 32) == 0,                                           \
+		     "infineon,sau-regions: a range is empty or not in units of 32 bytes")
+LISTIFY(3, SAU_DT_CHECK, (;));
+
+#define SAU_DT_RANGE(n, _)                                                                         \
+	{                                                                                          \
+		.reg_num = n,                                                                      \
+		.base_addr = SAU_DT_BASE(n),                                                       \
+		.size = SAU_DT_SIZE(n),                                                            \
+		.end_addr = SAU_DT_BASE(n) + (SAU_DT_SIZE(n) - 1U),                                \
+		.nsc = false,                                                                      \
+	}
+
+const cy_sau_config_t sau_config[CY_SAU_REGION_CNT] = {
+	LISTIFY(3, SAU_DT_RANGE, (,)),
+};
+
+#else
+
 const cy_sau_config_t sau_config[CY_SAU_REGION_CNT] = {
 	{
 		.reg_num = 0U,
@@ -30,6 +67,8 @@ const cy_sau_config_t sau_config[CY_SAU_REGION_CNT] = {
 		.nsc = false,
 	},
 };
+
+#endif
 
 void cy_sau_init(void)
 {
