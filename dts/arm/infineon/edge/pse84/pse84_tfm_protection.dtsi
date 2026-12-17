@@ -1,0 +1,368 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * What TF-M protects on a PSOC Edge E84 when nothing else is said: the
+ * whole of its protection tables, which TF-M's build takes from here. An
+ * image adds entries to the node for what it gives away or keeps; a later
+ * entry that names a region again decides it.
+ *
+ * EPC2: TF-M and the non-secure CM33 image share context 2 and are told
+ * apart by the secure attribute; the CM55 side is always context 6.
+ *
+ * The split of the peripheral regions is the one of TF-M's default design.
+ * The devicetree of a non-secure CM33 image built with TF-M includes this.
+ */
+
+#include <zephyr/dt-bindings/misc/infineon-pse84-protection.h>
+#include <infineon/edge/pse84/pse84_protection.dtsi>
+
+/ {
+	protection-regions {
+		/* What TF-M keeps: the CM33's own control, the memory controllers, system
+		 * calls, faults, the power mode block and the secure half of the
+		 * application subsystem.
+		 */
+		ppc_tfm: tfm {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions =
+				/* PERI0_M33SYSCPUSS */
+				<&ppc0 33 1>,
+				/* PERI0_RAMC0_CM33 .. PERI0_RAMC1_CM33 */
+				<&ppc0 35 2>,
+				/* PERI0_RAMC0_RAM_PWR .. PERI0_MXCM33_CM33_S */
+				<&ppc0 39 10>,
+				/* PERI0_MXCM33_BOOT_PC2 */
+				<&ppc0 52 1>,
+				/* PERI0_MXCM33_CM33_INT */
+				<&ppc0 55 1>,
+				/* PERI0_CPUSS_ALL_PC .. PERI0_CPUSS_CM33_S */
+				<&ppc0 92 3>,
+				/* PERI0_CPUSS_MSC_INT */
+				<&ppc0 96 1>,
+				/* PERI0_MS_PC0_PRIV .. PERI0_MS_PC11_PRIV */
+				<&ppc0 110 4>,
+				/* PERI0_MSC_ACG */
+				<&ppc0 120 1>,
+				/* PERI0_IPC0_STRUCT0_IPC */
+				<&ppc0 122 1>,
+				/* PERI0_IPC0_INTR_STRUCT0_INTR .. PERI0_IPC0_INTR_STRUCT1_INTR */
+				<&ppc0 138 2>,
+				/* PERI0_FAULT_STRUCT0_MAIN .. PERI0_FAULT_STRUCT1_MAIN */
+				<&ppc0 146 2>,
+				/* PERI0_SRSS_HIB_DATA */
+				<&ppc0 150 1>,
+				/* PERI0_PWRMODE_PWRMODE */
+				<&ppc0 157 1>,
+				/* PERI0_DFT */
+				<&ppc0 316 1>,
+				/* PERI1_GR0_BOOT .. PERI1_GR4_BOOT */
+				<&ppc1 6 5>,
+				/* PERI1_M55APPCPUSS */
+				<&ppc1 15 1>,
+				/* PERI1_MXCM55_CM55_S */
+				<&ppc1 17 1>,
+				/* PERI1_MXCM55_BOOT */
+				<&ppc1 19 1>,
+				/* PERI1_APPCPUSS_AP .. PERI1_MS_CTL_MS_PC28_PRIV */
+				<&ppc1 30 18>,
+				/* PERI1_APPCPUSS_SL_CTL_GROUP */
+				<&ppc1 57 1>,
+				/* PERI1_SMIF0_CACHE_BLOCK_MAIN ..
+				 * PERI1_SMIF1_CACHE_BLOCK_CACHEBLK_AHB_MPC0_PPC_MPC_ROT
+				 */
+				<&ppc1 93 10>,
+				/* PERI1_SMIF0_CORE_AXI_MPC0_PPC_MPC_MAIN ..
+				 * PERI1_SMIF1_CORE_SMIF_HSIOM_SMIF_PRT2_PRT
+				 */
+				<&ppc1 111 12>,
+				/* PERI1_SMIF0_CORE_SMIF_GPIO_SMIF_PRT0_PRT ..
+				 * PERI1_SMIF1_CORE_SMIF_GPIO_TEST
+				 */
+				<&ppc1 125 16>,
+				/* PERI1_SOCMEM_BOOT */
+				<&ppc1 147 1>,
+				/* PERI1_SOCMEM_SRAM_MPC0_PPC_MPC_MAIN ..
+				 * PERI1_SOCMEM_SRAM_MPC0_PPC_MPC_ROT
+				 */
+				<&ppc1 149 3>;
+		};
+
+		/* What TF-M's attestation service uses */
+		ppc_tfm_attestation: tfm-attestation {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions =
+				/* PERI0_SRSS_GENERAL */
+				<&ppc0 148 1>,
+				/* PERI0_SRSS_MAIN */
+				<&ppc0 152 1>;
+		};
+
+		/* What TF-M's crypto service uses */
+		ppc_tfm_crypto: tfm-crypto {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions =
+				/* PERI0_CRYPTO_MAIN .. PERI0_CRYPTO_BUF */
+				<&ppc0 165 6>;
+		};
+
+		/* Everything else that boot code does not keep for itself */
+		ppc_general: general {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions =
+				/* PERI0_MAIN */
+				<&ppc0 0 1>,
+				/* PERI0_GR1_GROUP .. PERI0_GR5_GROUP */
+				<&ppc0 2 5>,
+				/* PERI0_TR */
+				<&ppc0 13 1>,
+				/* PERI0_PERI_PCLK0_MAIN */
+				<&ppc0 16 1>,
+				/* PERI0_RRAMC0_RRAM_EXTRA_AREA_RRAMC_GENERAL */
+				<&ppc0 18 1>,
+				/* PERI0_RRAMC0_RRAMC0_RRAMC_USER ..
+				 * PERI0_RRAMC0_RRAMC0_RRAMC_ALLUSER
+				 */
+				<&ppc0 21 2>,
+				/* PERI0_RRAMC0_RRAM_SFR_RRAMC_SFR_USER */
+				<&ppc0 30 1>,
+				/* PERI0_PASS */
+				<&ppc0 34 1>,
+				/* PERI0_MXCM33_CM33_NS */
+				<&ppc0 49 1>,
+				/* PERI0_DW0_DW .. PERI0_DW1_CH_STRUCT15_CH */
+				<&ppc0 56 36>,
+				/* PERI0_CPUSS_CM33_NS */
+				<&ppc0 95 1>,
+				/* PERI0_CPUSS_BOOT */
+				<&ppc0 98 1>,
+				/* PERI0_MS_PC0_PRIV_MIR .. PERI0_MS_PC31_PRIV_MIR */
+				<&ppc0 115 5>,
+				/* PERI0_IPC0_STRUCT1_IPC .. PERI0_IPC0_STRUCT15_IPC */
+				<&ppc0 123 15>,
+				/* PERI0_IPC0_INTR_STRUCT2_INTR .. PERI0_IPC0_INTR_STRUCT7_INTR */
+				<&ppc0 140 6>,
+				/* PERI0_SRSS_GENERAL2 */
+				<&ppc0 149 1>,
+				/* PERI0_RAM_TRIM_SRSS_SRAM .. PERI0_SRSS_MCWDTA */
+				<&ppc0 154 3>,
+				/* PERI0_RTC_BACKUP .. PERI0_DEBUG600_DEBUG600 */
+				<&ppc0 158 5>,
+				/* PERI0_HSIOM_PRT0_PRT .. PERI0_I3C */
+				<&ppc0 171 145>,
+				/* PERI0_ETH0 .. PERI0_END */
+				<&ppc0 317 2>,
+				/* PERI1_MAIN .. PERI1_GR4_GROUP */
+				<&ppc1 0 6>,
+				/* PERI1_TR */
+				<&ppc1 11 1>,
+				/* PERI1_PERI_PCLK1_MAIN */
+				<&ppc1 14 1>,
+				/* PERI1_MXCM55_CM55 */
+				<&ppc1 16 1>,
+				/* PERI1_MXCM55_CM55_NS */
+				<&ppc1 18 1>,
+				/* PERI1_MXCM55_CM55_INT .. PERI1_APPCPUSS_AHB2AXI_INT */
+				<&ppc1 20 10>,
+				/* PERI1_MS_CTL_MS_PC13_PRIV_MIR .. PERI1_MS_CTL_MSC_ACG */
+				<&ppc1 48 9>,
+				/* PERI1_IPC1_STRUCT0_IPC ..
+				 * PERI1_TDM0_TDM_STRUCT1_TDM_RX_STRUCT_RX
+				 */
+				<&ppc1 58 35>,
+				/* PERI1_SMIF0_CORE_MAIN .. PERI1_SMIF1_CORE_DEVICE */
+				<&ppc1 103 8>,
+				/* PERI1_SMIF0_CORE_SMIF_HSIOM_MON ..
+				 * PERI1_SMIF1_CORE_SMIF_HSIOM_MON
+				 */
+				<&ppc1 123 2>,
+				/* PERI1_U550_U55 .. PERI1_SOCMEM_MAIN */
+				<&ppc1 141 6>,
+				/* PERI1_SOCMEM_SOCMEM_PWR */
+				<&ppc1 148 1>,
+				/* PERI1_SOCMEM_MAIN_PORT .. PERI1_END */
+				<&ppc1 152 12>;
+		};
+
+	};
+
+	/* The kits' RAM for non-secure CM33 code crosses from one SRAM into the
+	 * other. An entry names whole blocks of one memory, so it is named in
+	 * two parts.
+	 */
+	reserved-memory {
+		m33_code_sram0: memory@24058000 {
+			reg = <0x24058000 0x28000>;
+		};
+
+		m33_code_sram1: memory@24080000 {
+			reg = <0x24080000 0x3d000>;
+		};
+	};
+
+	protection: protection {
+		compatible = "infineon,pse84-protection";
+		infineon,role-contexts = <2 2 2 6 7 5>;
+
+		/* Non-secure: the aliases of code, data and peripherals that
+		 * have bit 28 clear.
+		 */
+		infineon,sau-regions = <0x00000000 0x10000000>,
+				       <0x20000000 0x10000000>,
+				       <0x40000000 0xc0000000>;
+
+		/* The CM55 reaches only the memory an entry gives it. */
+		infineon,deny-by-default = <IFX_ROLE_CM55>;
+
+		memory {
+			/* TF-M: its code, data, the data it shares with boot
+			 * code, and its storage.
+			 */
+			tfm-code {
+				infineon,region = <&m33s_xip>;
+				infineon,controllers = <&mpc_smif0_cache &mpc_smif0_axi>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ACC_R>,
+						  <IFX_ROLE_DEBUG IFX_ACC_R>;
+			};
+
+			tfm-data {
+				infineon,region = <&m33s_data>;
+				infineon,controllers = <&mpc_sram0>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+						  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+			};
+
+			tfm-ram-code {
+				infineon,region = <&m33s_code>;
+				infineon,controllers = <&mpc_sram0>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+						  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+			};
+
+			tfm-shared {
+				infineon,region = <&m33s_shared>;
+				infineon,controllers = <&mpc_sram0>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+						  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+			};
+
+			tfm-boot {
+				infineon,region = <&boot_partition>;
+				infineon,controllers = <&mpc_rram>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+						  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+			};
+
+			tfm-its {
+				infineon,region = <&tfm_its>;
+				infineon,controllers = <&mpc_rram>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+						  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+			};
+
+			tfm-ps {
+				infineon,region = <&tfm_ps>;
+				infineon,controllers = <&mpc_rram>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+						  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+			};
+
+			tfm-nv-counters {
+				infineon,region = <&tfm_nv_counters>;
+				infineon,controllers = <&mpc_rram>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ACC_RW>,
+						  <IFX_ROLE_DEBUG IFX_ACC_RW>;
+			};
+
+			/* The non-secure CM33 image */
+			cm33-code {
+				infineon,region = <&m33_xip>;
+				infineon,controllers = <&mpc_smif0_cache &mpc_smif0_axi>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_FIXED_PC5 (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			cm33-ram-code-0 {
+				infineon,region = <&m33_code_sram0>;
+				infineon,controllers = <&mpc_sram0>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_FIXED_PC5 (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			cm33-ram-code-1 {
+				infineon,region = <&m33_code_sram1>;
+				infineon,controllers = <&mpc_sram1>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_FIXED_PC5 (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			cm33-data {
+				infineon,region = <&m33_data>;
+				infineon,controllers = <&mpc_sram1>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_FIXED_PC5 (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			cm33-shared {
+				infineon,region = <&m33_allocatable_shared>;
+				infineon,controllers = <&mpc_sram1>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_CM55 (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			cm33-storage {
+				infineon,region = <&storage_partition_rram>;
+				infineon,controllers = <&mpc_rram>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			/* The CM55 image. The CM33 loads and inspects it. */
+			cm55-code {
+				infineon,region = <&m55_xip>;
+				infineon,controllers = <&mpc_smif0_cache &mpc_smif0_axi>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_CM55 (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			cm55-data {
+				infineon,region = <&m55_data>;
+				infineon,controllers = <&mpc_socmem>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_CM55 (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+
+			cm55-shared {
+				infineon,region = <&m55_allocatable_shared>;
+				infineon,controllers = <&mpc_sram1>;
+				infineon,access = <IFX_ROLE_CM33_NS (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_CM55 (IFX_ACC_RW | IFX_ACC_NS)>,
+						  <IFX_ROLE_DEBUG (IFX_ACC_RW | IFX_ACC_NS)>;
+			};
+		};
+
+		peripherals {
+			/* The non-secure world, the CM55 included */
+			general {
+				infineon,peripherals = <&ppc_general>;
+				infineon,access = <IFX_ROLE_CM33_NS IFX_ROLE_FIXED_PC5
+						   IFX_ROLE_CM55 IFX_ROLE_DEBUG>;
+			};
+
+			tfm {
+				infineon,peripherals = <&ppc_tfm &ppc_tfm_attestation
+							&ppc_tfm_crypto>;
+				infineon,access = <IFX_ROLE_CM33_S IFX_ROLE_DEBUG>;
+			};
+		};
+	};
+};

@@ -42,3 +42,31 @@ target_include_directories(ifx_pdl_inc_s
     INTERFACE
         ${ZEPHYR_BINARY_DIR}/include/generated
 )
+
+# What the files below need to read the devicetree
+set(ifx_zephyr_includes
+    ${ZEPHYR_BASE}/include
+    ${ZEPHYR_BINARY_DIR}/include/generated
+    ${CMAKE_CURRENT_LIST_DIR}/../shared
+    ${CMAKE_CURRENT_LIST_DIR}/../../include
+    ${CMAKE_CURRENT_LIST_DIR}
+)
+
+# Protection from the devicetree. The tables TF-M applies are in
+# cycfg/cycfg_system.c, which TF-M builds in place of a design's generated
+# file. protection.c puts a memory's settings back when its power domain
+# was off.
+set_source_files_properties(${IFX_BSP_GENERATED_FILES_OUTPUT_PATH}/cycfg_system.c
+    TARGET_DIRECTORY tfm_spm
+    PROPERTIES INCLUDE_DIRECTORIES "${ifx_zephyr_includes}"
+)
+
+target_sources(tfm_spm
+    PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/protection.c
+)
+
+set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/protection.c
+    TARGET_DIRECTORY tfm_spm
+    PROPERTIES INCLUDE_DIRECTORIES "${ifx_zephyr_includes}"
+)

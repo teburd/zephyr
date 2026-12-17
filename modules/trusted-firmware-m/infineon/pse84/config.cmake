@@ -11,9 +11,9 @@ set(IFX_BOARD_PATH "${CMAKE_CURRENT_LIST_DIR}/board" CACHE PATH "Path to board c
 # TF-M builds against the files a ModusToolbox design generates. That
 # directory is put together here: the files in cycfg, which are written
 # against the devicetree, over the pre-generated files of TF-M's default
-# design for what is not taken from the devicetree yet, which is the
-# protection tables and the external flash part. The generated set-up code
-# is left out; board/spe/board_init.c takes its place.
+# design for what is not taken from the devicetree, which is the external
+# flash part. The generated set-up code is left out; board/spe/board_init.c
+# takes its place.
 set(IFX_GENERATE_BSP_SOURCES OFF CACHE BOOL "Whether to generate BSP sources")
 set(ifx_cycfg_dir "${CMAKE_BINARY_DIR}/generated/cycfg")
 set(IFX_BSP_GENERATED_FILES_OUTPUT_PATH "${ifx_cycfg_dir}"
@@ -39,6 +39,11 @@ foreach(source IN LISTS ifx_cycfg_sources)
         configure_file(${source} ${ifx_cycfg_dir}/${name} COPYONLY)
     endif()
 endforeach()
+
+# TF-M's own protection tables, for a devicetree that does not describe
+# protection. cycfg_system.c includes them then.
+list(APPEND ifx_cycfg_names cycfg_system_stock.inc)
+configure_file(${ifx_cycfg_tfm_dir}/cycfg_system.c ${ifx_cycfg_dir}/cycfg_system_stock.inc COPYONLY)
 
 file(GLOB ifx_cycfg_present RELATIVE ${ifx_cycfg_dir} ${ifx_cycfg_dir}/*)
 foreach(name IN LISTS ifx_cycfg_present)
