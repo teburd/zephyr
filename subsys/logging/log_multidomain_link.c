@@ -164,7 +164,10 @@ int log_multidomain_link_on_restarted(struct log_multidomain_link *link_remote)
 {
 	/* The remote lost its state and waits to be told the link is ready.
 	 * Its domains and sources are unchanged, so nothing is queried again.
+	 * Its clock may have started again too.
 	 */
+	link_remote->link->ctrl_blk->timestamp_offset_valid = false;
+
 	return link_remote_ready(link_remote);
 }
 

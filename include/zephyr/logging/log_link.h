@@ -90,6 +90,8 @@ struct log_link_ctrl_blk {
 					    (0))];
 	uint32_t domain_offset;
 	uint32_t *filters;
+	log_timestamp_t timestamp_offset;
+	bool timestamp_offset_valid;
 	/** @endcond */
 };
 

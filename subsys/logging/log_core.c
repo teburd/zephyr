@@ -1090,6 +1090,26 @@ bool z_log_msg_pending(void)
 	return false;
 }
 
+/* What to add to a remote timestamp to get local time. A message cannot
+ * arrive before it was made, so the smallest difference seen between the
+ * local clock and a message's timestamp is the closest to the real one.
+ */
+static log_timestamp_t link_timestamp_offset(struct log_link_ctrl_blk *ctrl_blk,
+					     log_timestamp_t remote)
+{
+	log_timestamp_t offset = timestamp_func() - remote;
+	log_timestamp_t diff = offset - ctrl_blk->timestamp_offset;
+	bool smaller = (sizeof(diff) > sizeof(uint32_t)) ? ((int64_t)diff < 0)
+							 : ((int32_t)diff < 0);
+
+	if (!ctrl_blk->timestamp_offset_valid || smaller) {
+		ctrl_blk->timestamp_offset = offset;
+		ctrl_blk->timestamp_offset_valid = true;
+	}
+
+	return ctrl_blk->timestamp_offset;
+}
+
 void z_log_msg_enqueue(const struct log_link *link, const void *data, size_t len)
 {
 	size_t wlen = DIV_ROUND_UP(ROUND_UP(len, Z_LOG_MSG_ALIGNMENT), sizeof(int));
@@ -1105,6 +1125,10 @@ void z_log_msg_enqueue(const struct log_link *link, const void *data, size_t len
 	local_msg->hdr.desc.valid = 0;
 	local_msg->hdr.desc.busy = 0;
 	local_msg->hdr.desc.domain += link->ctrl_blk->domain_offset;
+	if (IS_ENABLED(CONFIG_LOG_LINK_TIMESTAMP_OFFSET)) {
+		local_msg->hdr.timestamp += link_timestamp_offset(link->ctrl_blk,
+								  local_msg->hdr.timestamp);
+	}
 	msg_commit(mpsc_pbuffer, local_msg);
 }
 

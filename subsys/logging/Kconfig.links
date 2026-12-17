@@ -10,6 +10,17 @@ config LOG_LINK_IPC_SERVICE
 	depends on LOG_MULTIDOMAIN
 	select LOG_MULTIDOMAIN_LINK
 
+config LOG_LINK_TIMESTAMP_OFFSET
+	bool "Move remote timestamps to the local clock"
+	depends on LOG_MULTIDOMAIN
+	help
+	  Without this, a remote domain is expected to timestamp its messages
+	  from the same clock as the local domain. With it, each link finds the
+	  difference between the remote clock and the local one from the
+	  messages it receives and adds it to their timestamps, so a remote
+	  domain may count from its own start and may restart. Both clocks
+	  must tick at the same rate.
+
 config LOG_LINK_IPC_SERVICE_BUFFER_SIZE
 	int "Dedicated buffer size"
 	depends on LOG_LINK_IPC_SERVICE
