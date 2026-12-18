@@ -189,6 +189,11 @@ static int ifx_tcpwm_grp_pwm_clock_init(const struct ifx_tcpwm_grp_pwm_config *c
 {
 	uint32_t rate = config->freq;
 
+	/* With no frequency asked for, the divider runs as devicetree set it. */
+	if (rate == 0U) {
+		return clock_control_on(config->clk_dev, (clock_control_subsys_t)&config->clk);
+	}
+
 	return clock_control_set_rate(config->clk_dev, (clock_control_subsys_t)&config->clk, &rate);
 }
 #else
@@ -395,7 +400,7 @@ static DEVICE_API(pwm, ifx_tcpwm_grp_pwm_api) = {
 		.div_ord = DT_DEP_ORD(DT_INST_CLOCKS_CTLR(n)),                                     \
 		.rootclk_id = DT_PROP(DT_INST_PARENT(n), clk_dst),                                 \
 	},                                                                                         \
-	.freq = DT_PROP(DT_INST_PARENT(n), clock_frequency),
+	.freq = DT_PROP_OR(DT_INST_PARENT(n), clock_frequency, 0),
 #else
 #if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 #define IFX_TCPWM_GRP_PWM_CLOCK_BLOCK(n)                                                           \
