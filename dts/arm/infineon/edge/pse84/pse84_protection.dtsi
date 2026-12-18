@@ -137,6 +137,39 @@
 					       <&ppc1 IFX_PPC1_MXCM55_CM55_NS 1>;
 		};
 
+		/* Peripheral clock dividers and the clock each peripheral is
+		 * given, of the system and of the application subsystem. One
+		 * block each, so it cannot be divided between images.
+		 */
+		ppc_peri_pclk0: peri-pclk0 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_PERI_PCLK0_MAIN 1>;
+		};
+
+		ppc_peri_pclk1: peri-pclk1 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc1 IFX_PPC1_PERI_PCLK1_MAIN 1>;
+		};
+
+		/* Peripheral group 3 of the application subsystem, which the
+		 * SD host controllers are in: its clock divider and the
+		 * enables and resets of its peripherals.
+		 */
+		ppc_peri1_gr3: peri1-gr3 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc1 IFX_PPC1_GR3_GROUP 1>;
+		};
+
+		ppc_scb4: scb4 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_SCB4 1>;
+		};
+
+		ppc_sdhc0: sdhc0 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc1 IFX_PPC1_SDHC0 1>;
+		};
+
 		/* A GPIO port: its pins, their configuration and pin mux. */
 		ppc_gpio_prt10: gpio-prt10 {
 			compatible = "infineon,pse84-ppc-group";
@@ -150,6 +183,27 @@
 			infineon,ppc-regions = <&ppc0 IFX_PPC0_GPIO_PRT20_PRT 1>,
 					       <&ppc0 IFX_PPC0_GPIO_PRT20_CFG 1>,
 					       <&ppc0 IFX_PPC0_HSIOM_PRT20_PRT 1>;
+		};
+
+		ppc_gpio_prt11: gpio-prt11 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_GPIO_PRT11_PRT 1>,
+					       <&ppc0 IFX_PPC0_GPIO_PRT11_CFG 1>,
+					       <&ppc0 IFX_PPC0_HSIOM_PRT11_PRT 1>;
+		};
+
+		ppc_gpio_prt12: gpio-prt12 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_GPIO_PRT12_PRT 1>,
+					       <&ppc0 IFX_PPC0_GPIO_PRT12_CFG 1>,
+					       <&ppc0 IFX_PPC0_HSIOM_PRT12_PRT 1>;
+		};
+
+		ppc_gpio_prt21: gpio-prt21 {
+			compatible = "infineon,pse84-ppc-group";
+			infineon,ppc-regions = <&ppc0 IFX_PPC0_GPIO_PRT21_PRT 1>,
+					       <&ppc0 IFX_PPC0_GPIO_PRT21_CFG 1>,
+					       <&ppc0 IFX_PPC0_HSIOM_PRT21_PRT 1>;
 		};
 
 		ppc_gpio_prt16: gpio-prt16 {
