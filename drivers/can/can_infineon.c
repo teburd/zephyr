@@ -146,9 +146,15 @@ static int can_infineon_init(const struct device *dev)
 	}
 
 #if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
-	ret = clock_control_set_rate(infineon_cfg->clk_dev,
-				     (clock_control_subsys_t)&infineon_cfg->clk_info,
-				     (clock_control_subsys_rate_t)&infineon_cfg->frequency);
+	/* With no frequency asked for, the divider runs as devicetree set it. */
+	if (infineon_cfg->frequency == 0U) {
+		ret = clock_control_on(infineon_cfg->clk_dev,
+				       (clock_control_subsys_t)&infineon_cfg->clk_info);
+	} else {
+		ret = clock_control_set_rate(
+			infineon_cfg->clk_dev, (clock_control_subsys_t)&infineon_cfg->clk_info,
+			(clock_control_subsys_rate_t)&infineon_cfg->frequency);
+	}
 	if (ret != 0) {
 		return ret;
 	}
@@ -227,7 +233,9 @@ static const struct can_mcan_ops can_infineon_ops = {
 	.clear_mram = can_infineon_clear_mram,
 };
 
-#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define CAN_PERI_CLOCK_INIT(n)
+#elif defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 #define CAN_PERI_CLOCK_INIT(n)                                                                     \
 	.clock = {                                                                                 \
 		.block = IFX_CAT1_PERIPHERAL_GROUP_ADJUST(                                         \
@@ -236,8 +244,6 @@ static const struct can_mcan_ops can_infineon_ops = {
 			DT_INST_PROP_BY_PHANDLE(n, clocks, div_type)),                             \
 		.channel = DT_INST_PROP_BY_PHANDLE(n, clocks, channel),                            \
 	},
-#elif defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
-#define CAN_PERI_CLOCK_INIT(n)
 #else
 #define CAN_PERI_CLOCK_INIT(n)                                                                     \
 	.clock = {                                                                                 \
@@ -251,7 +257,7 @@ static const struct can_mcan_ops can_infineon_ops = {
 #if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 #define CLOCK_CAN_GET(n)                                                                           \
 	.clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),                               \
-	.frequency = DT_INST_PROP(n, clock_frequency),                                             \
+	.frequency = DT_INST_PROP_OR(n, clock_frequency, 0),                                       \
 	.clk_info = IFX_CLK_PERI_DT_INST_SPEC_GET(n),
 #else
 #define CLOCK_CAN_GET(n) .clk_dst = DT_INST_PROP(n, clk_dst),
