@@ -109,7 +109,13 @@ static int ifx_tcpwm_pwm_init(const struct device *dev)
 	}
 
 #if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
-	ret = clock_control_set_rate(config->clk_dev, (clock_control_subsys_t)&data->clock, &freq);
+	/* With no frequency asked for, the divider runs as devicetree set it. */
+	if (freq == 0U) {
+		ret = clock_control_on(config->clk_dev, (clock_control_subsys_t)&data->clock);
+	} else {
+		ret = clock_control_set_rate(config->clk_dev,
+					     (clock_control_subsys_t)&data->clock, &freq);
+	}
 	if (ret < 0) {
 		return ret;
 	}
@@ -363,7 +369,7 @@ static DEVICE_API(pwm, ifx_tcpwm_pwm_api) = {
  * IFX_CAT1_PERIPHERAL_GROUP_ADJUST, so the two variants are selected
  * at compile time based on CONFIG_SOC_FAMILY_INFINEON_EDGE.
  */
-#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2) && defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 #define PWM_PERI_CLOCK_INIT(n)                                                                     \
 	.clock = {                                                                                 \
 		.block = IFX_CAT1_PERIPHERAL_GROUP_ADJUST(                                         \
@@ -394,9 +400,11 @@ static DEVICE_API(pwm, ifx_tcpwm_pwm_api) = {
 	.clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),                               \
 	.frequency = DT_PROP_OR(DT_INST_PARENT(n), clock_frequency, 0),
 #define PWM_CLOCK_FREQ_ASSERT(n)                                                                   \
-	BUILD_ASSERT(DT_NODE_HAS_PROP(DT_INST_PARENT(n), clock_frequency),                         \
-		     "clock-frequency is required on the parent TCPWM node when "                  \
-		     "CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2 is enabled");
+	BUILD_ASSERT(DT_NODE_HAS_PROP(DT_INST_PARENT(n), clock_frequency) ||                       \
+			     DT_NODE_HAS_PROP(DT_INST_CLOCKS_CTLR(n), clock_div),                  \
+		     "clock-frequency on the parent TCPWM node or clock-div on its "               \
+		     "divider is required when CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2 is "         \
+		     "enabled");
 DT_INST_FOREACH_STATUS_OKAY(PWM_CLOCK_FREQ_ASSERT)
 #else
 #define CLOCK_GET(n)
