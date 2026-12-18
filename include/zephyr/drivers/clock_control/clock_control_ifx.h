@@ -36,8 +36,12 @@ struct ifx_clk {
 struct ifx_clk_peri {
 	/** Dependency ordinal of the referenced peri-div divider node */
 	uint32_t div_ord;
-	/** Root clock ID (peripheral clock ID / peripheral mux ID) */
-	uint8_t rootclk_id;
+	/**
+	 * Root clock ID (peripheral clock ID / peripheral mux ID). Where it
+	 * also holds the PERI instance and group, as on PSOC Edge, they are
+	 * those of the divider's group.
+	 */
+	uint32_t rootclk_id;
 };
 
 /**
