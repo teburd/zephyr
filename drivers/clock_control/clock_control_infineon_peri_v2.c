@@ -49,6 +49,7 @@ LOG_MODULE_REGISTER(infineon_peri_v2, CONFIG_CLOCK_CONTROL_LOG_LEVEL);
 #define IFX_PCLK_CLOCK_CTL_DIV_SEL     GENMASK(7, 0)
 #define IFX_PCLK_CLOCK_CTL_TYPE_SEL    GENMASK(9, 8)
 
+#define IFX_PCLK_DIV_CTL_EN            BIT(0)
 #define IFX_PCLK_DIV_CTL_FRAC          GENMASK(7, 3)
 #define IFX_PCLK_DIV_CTL_INT_POS       8U
 
@@ -196,7 +197,22 @@ static void div_get(const struct ifx_peri_config *cfg, uint8_t type, uint8_t ins
 	*int_div = (val & div_int_mask(type)) >> IFX_PCLK_DIV_CTL_INT_POS;
 	*frac = div_is_frac(type) ? FIELD_GET(IFX_PCLK_DIV_CTL_FRAC, val) : 0U;
 }
+
+/* Whether a divider is enabled and holds the given value. */
+static bool div_runs_at(const struct ifx_peri_config *cfg, uint8_t type, uint8_t inst,
+			uint32_t int_div, uint32_t frac)
+{
+	uint32_t val = sys_read32(ifx_peri_regs(cfg) + IFX_PCLK_DIV_CTL(type, inst));
+	uint32_t cur_int;
+	uint32_t cur_frac;
+
+	div_get(cfg, type, inst, &cur_int, &cur_frac);
+
+	return ((val & IFX_PCLK_DIV_CTL_EN) != 0U) && (cur_int == int_div) &&
+	       (cur_frac == (div_is_frac(type) ? frac : 0U));
+}
 #endif
+
 
 /* Connects a peripheral, by its clock id, to a divider. */
 static int div_assign(const struct ifx_peri_config *cfg, uint32_t clock_id, uint8_t type,
@@ -335,7 +351,18 @@ static int ifx_peri_set_rate(const struct device *dev,
 
 	key = k_spin_lock(&data->lock);
 
-	if (d->clock_div != 0U) {
+	if (cfg->base != 0U) {
+#if IFX_PERI_NATIVE
+		/* A divider value in devicetree is what the divider starts
+		 * with. A divider that already runs at the rate is left
+		 * running, for the other peripherals it may feed.
+		 */
+		if (div_runs_at(cfg, d->div_type, d->div_inst, int_div - 1U, frac)) {
+			ret = div_assign(cfg, clk->rootclk_id, d->div_type, d->div_inst);
+			goto out;
+		}
+#endif
+	} else if (d->clock_div != 0U) {
 		/* divider already programmed at init: only connect the
 		 * peripheral to it.
 		 */
