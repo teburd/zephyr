@@ -9,7 +9,9 @@
 
 #include <zephyr/drivers/i2s.h>
 #include <zephyr/drivers/pinctrl.h>
+#include <zephyr/drivers/clock_control.h>
 #include <zephyr/drivers/clock_control/clock_control_ifx_cat1.h>
+#include <zephyr/drivers/clock_control/clock_control_ifx.h>
 #include <zephyr/dt-bindings/clock/ifx_clock_source_common.h>
 #include <zephyr/irq.h>
 #include <zephyr/drivers/dma.h>
@@ -36,6 +38,10 @@ struct ifx_i2s_config {
 	TDM_STRUCT_Type *reg_addr;
 	const struct pinctrl_dev_config *pcfg;
 	uint32_t clk_dst;
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	const struct device *clk_dev;
+	struct ifx_clk_peri clk_info;
+#endif
 	cy_stc_tdm_config_t tdm_config;
 	uint32_t tx_irq_num;
 	uint32_t rx_irq_num;
@@ -74,8 +80,10 @@ struct ifx_i2s_data {
 	struct dma_channel dma_tx;
 	struct queue_item rx_queue_buffer[RX_QUEUE_SIZE];
 	struct queue_item tx_queue_buffer[TX_QUEUE_SIZE];
+#if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 	struct ifx_cat1_clock clock;
 	uint8_t clock_peri_group;
+#endif
 	bool tx_waiting_to_start;
 };
 
@@ -435,9 +443,19 @@ static int configure_i2s_clock(const struct device *dev, enum i2s_dir dir)
 	const struct ifx_i2s_config *config = dev->config;
 	struct ifx_i2s_data *const data = dev->data;
 	struct i2s_stream *stream;
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	uint32_t peri_freq;
+	int ret = clock_control_get_rate(config->clk_dev,
+					 (clock_control_subsys_t)&config->clk_info, &peri_freq);
+
+	if (ret < 0) {
+		return ret;
+	}
+#else
 	uint32_t clk_dest = PCLK_TDM0_CLK_IF_SRSS0 + data->clock.channel;
 	uint32_t peri_freq =
 		ifx_cat1_utils_peri_pclk_get_frequency((en_clk_dst_t)clk_dest, &data->clock);
+#endif
 
 	if (dir == I2S_DIR_RX) {
 		stream = &data->rx;
@@ -874,7 +892,6 @@ static int ifx_i2s_trigger(const struct device *dev, enum i2s_dir dir, enum i2s_
 static int i2s_init(const struct device *dev)
 {
 	int ret = 0;
-	cy_rslt_t status;
 	struct ifx_i2s_data *const data = dev->data;
 	const struct ifx_i2s_config *const config = dev->config;
 	TDM_TX_STRUCT_Type *tdm_tx = &((TDM_STRUCT_Type *)config->reg_addr)->TDM_TX_STRUCT;
@@ -916,9 +933,14 @@ static int i2s_init(const struct device *dev)
 	}
 
 	/* Connect I2S to the configured peripheral clock */
-	status = ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &data->clock);
-	if (status != CY_RSLT_SUCCESS) {
-		return -EIO;
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	ret = clock_control_on(config->clk_dev, (clock_control_subsys_t)&config->clk_info);
+#else
+	ret = (ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &data->clock) ==
+	       CY_RSLT_SUCCESS) ? 0 : -EIO;
+#endif
+	if (ret < 0) {
+		return ret;
 	}
 
 	config->irq_config_func(dev);
@@ -1015,6 +1037,17 @@ static DEVICE_API(i2s, ifx_i2s_api) = {
 	.trigger = ifx_i2s_trigger,
 };
 
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define I2S_CLOCK_GET(n)                                                                    \
+	.clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),                               \
+	.clk_info = IFX_CLK_PERI_DT_INST_SPEC_GET(n),
+#else
+#define I2S_CLOCK_GET(n)
+#endif
+
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define I2S_PERI_CLOCK_INFO(n)
+#else
 #define I2S_PERI_CLOCK_INFO(n)                                                                     \
 	.clock = {                                                                                 \
 		.block = IFX_CAT1_PERIPHERAL_GROUP_ADJUST(                                         \
@@ -1024,6 +1057,7 @@ static DEVICE_API(i2s, ifx_i2s_api) = {
 		.channel = DT_INST_PROP_BY_PHANDLE(n, clocks, channel),                            \
 	},                                                                                         \
 	.clock_peri_group = DT_PROP_BY_IDX(DT_INST_PHANDLE(n, clocks), peri_group, 1),
+#endif
 
 #define I2S_DMA_CHANNEL_INIT(index, dir, ch_dir)                                                   \
 	.dev_dma = DEVICE_DT_GET(DT_INST_DMAS_CTLR_BY_NAME(index, dir)),                           \
@@ -1108,6 +1142,7 @@ static DEVICE_API(i2s, ifx_i2s_api) = {
 		.reg_addr = (TDM_STRUCT_Type *)DT_INST_REG_ADDR(index),                            \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(index),                                     \
 		.clk_dst = DT_INST_PROP(index, clk_dst),                                           \
+		I2S_CLOCK_GET(index)                                                               \
 		.tdm_config = {.tx_config = &tx_config_##index, .rx_config = &rx_config_##index},  \
                                                                                                    \
 		.rx_irq_num = DT_INST_IRQN_BY_IDX(index, 0),                                       \
