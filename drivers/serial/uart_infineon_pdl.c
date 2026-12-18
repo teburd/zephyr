@@ -128,7 +128,9 @@ struct ifx_cat1_uart_data {
 #if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 	struct ifx_cat1_clock clock;
 #endif /* !CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2 */
-#if defined(COMPONENT_CAT1B) || defined(COMPONENT_CAT1C) || defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2) &&                                            \
+	(defined(COMPONENT_CAT1B) || defined(COMPONENT_CAT1C) ||                                   \
+	 defined(CONFIG_SOC_FAMILY_INFINEON_EDGE))
 	uint8_t clock_peri_group;
 #endif
 
@@ -355,11 +357,45 @@ cy_rslt_t ifx_cat1_uart_set_baud(const struct device *dev, uint32_t baudrate)
 
 	Cy_SCB_UART_Disable(config->reg_addr, NULL);
 #if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	uint32_t oversample = IFX_UART_OVERSAMPLE_MIN;
+
+	/* PSOC Edge dividers are mostly integer ones fed by a fast clock: take
+	 * the oversample factor whose divider comes closest to the baud rate.
+	 */
+	if (IS_ENABLED(CONFIG_SOC_FAMILY_INFINEON_EDGE)) {
+		uint32_t best_difference = UINT32_MAX;
+
+		for (uint32_t i = IFX_UART_OVERSAMPLE_MIN; i <= IFX_UART_OVERSAMPLE_MAX; i++) {
+			uint32_t difference;
+
+			peri_frequency = i * baudrate;
+			if ((clock_control_set_rate(config->clk_dev,
+						    (clock_control_subsys_t)&config->clk_info,
+						    &peri_frequency) != 0) ||
+			    (clock_control_get_rate(config->clk_dev,
+						    (clock_control_subsys_t)&config->clk_info,
+						    &peri_frequency) != 0)) {
+				continue;
+			}
+
+			difference = ((peri_frequency / i) > baudrate)
+					     ? ((peri_frequency / i) - baudrate)
+					     : (baudrate - (peri_frequency / i));
+			if (difference < best_difference) {
+				best_difference = difference;
+				oversample = i;
+			}
+		}
+
+		data->scb_config.oversample = oversample;
+		CY_REG32_CLR_SET(SCB_CTRL(config->reg_addr), SCB_CTRL_OVS, oversample - 1U);
+	}
+
 	/* if clock-div is present in respective clock phandle, this will only
 	 * assign to the resepctive peripheral. if clock-div property is not
 	 * present then it will configure divider with requested frequency
 	 */
-	peri_frequency = IFX_UART_OVERSAMPLE_MIN * baudrate;
+	peri_frequency = oversample * baudrate;
 	status = clock_control_set_rate(config->clk_dev,
 					(clock_control_subsys_t)&config->clk_info,
 					&peri_frequency);
@@ -2003,9 +2039,9 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 #define IRQ_INFO(n) .irq_num = IFX_SCB_INST_IRQN(n), .irq_priority = IFX_SCB_INST_IRQ(n, priority)
 #endif
 
-#if defined(COMPONENT_CAT1B) ||                                                                    \
-	(defined(COMPONENT_CAT1C) && !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)) ||          \
-	defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2) &&                                            \
+	(defined(COMPONENT_CAT1B) || defined(COMPONENT_CAT1C) ||                                   \
+	 defined(CONFIG_SOC_FAMILY_INFINEON_EDGE))
 #define PERI_INFO(n) .clock_peri_group = DT_PROP_BY_IDX(DT_INST_PHANDLE(n, clocks), peri_group, 1),
 #else
 #define PERI_INFO(n)
@@ -2028,7 +2064,9 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 #define CALL_UART_IRQ_CONFIG(n, t)
 #endif
 
-#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define UART_PERI_CLOCK_INIT(n)
+#elif defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 #define UART_PERI_CLOCK_INIT(n)                                                                    \
 	.clock =                                                                                   \
 		{                                                                                  \
@@ -2039,8 +2077,6 @@ static DEVICE_API(uart, ifx_cat1_uart_driver_api) = {
 			.channel = DT_INST_PROP_BY_PHANDLE(n, clocks, channel),                    \
 	},                                                                                         \
 	PERI_INFO(n)
-#elif defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
-#define UART_PERI_CLOCK_INIT(n)
 #else
 #define UART_PERI_CLOCK_INIT(n)                                                                    \
 	.clock =                                                                                   \
