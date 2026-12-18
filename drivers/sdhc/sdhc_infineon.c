@@ -40,6 +40,7 @@
 #include <soc.h>
 #include <zephyr/drivers/pinctrl.h>
 #include <zephyr/drivers/clock_control/clock_control_ifx_cat1.h>
+#include <zephyr/drivers/clock_control/clock_control_ifx.h>
 #include <zephyr/dt-bindings/clock/ifx_clock_source_common.h>
 #include <zephyr/cache.h>
 #include "sdhc_common.h"
@@ -67,7 +68,10 @@ struct sdhc_infineon_config {
 	const struct pinctrl_dev_config *pincfg;
 	struct gpio_dt_spec cd_gpio;
 	SDHC_Type *reg_addr;
-#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	const struct device *clk_dev;
+	struct ifx_clk_peri clk_info;
+#elif defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 	en_clk_dst_t clk_dst;
 #endif
 	uint8_t irq_priority;
@@ -84,7 +88,7 @@ struct __aligned(CONFIG_SDHC_BUFFER_ALIGNMENT) sdhc_infineon_data {
 	struct k_sem thread_lock;
 	struct k_sem transfer_sem;
 	struct sdhc_host_props props;
-#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE) && !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 	struct ifx_cat1_clock clock;
 #endif
 	/* Guards the SDIO callback and the interrupt mask against the ISR. */
@@ -97,7 +101,7 @@ struct __aligned(CONFIG_SDHC_BUFFER_ALIGNMENT) sdhc_infineon_data {
 	enum sdhc_power power_mode;
 	cy_en_sd_host_bus_speed_mode_t speed_mode;
 	enum sd_voltage signal_voltage;
-#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE) && !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 	uint8_t clock_peri_group;
 #endif
 	bool app_cmd;
@@ -722,7 +726,16 @@ static int sdhc_change_clock(const struct device *dev, uint32_t *frequency)
 	uint32_t bus_freq = 0;
 	uint32_t source_freq = 0;
 
-#if defined(COMPONENT_CAT1A)
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	int ret;
+
+	(void)sdhc_data;
+	ret = clock_control_get_rate(config->clk_dev, (clock_control_subsys_t)&config->clk_info,
+				     &source_freq);
+	if (ret < 0) {
+		return ret;
+	}
+#elif defined(COMPONENT_CAT1A)
 	(void)sdhc_data;
 	source_freq = Cy_SysClk_ClkHfGetFrequency(CLK_HF4);
 #elif defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
@@ -1025,8 +1038,6 @@ static int sdhc_infineon_init(const struct device *dev)
 	}
 
 #if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
-	cy_rslt_t status;
-
 	if (config->reg_addr == SDHC0) {
 		Cy_SysClk_PeriGroupSlaveInit(CY_MMIO_SDHC0_PERI_NR, CY_MMIO_SDHC0_GROUP_NR,
 					     CY_MMIO_SDHC0_SLAVE_NR, CY_MMIO_SDHC0_CLK_HF_NR);
@@ -1036,10 +1047,17 @@ static int sdhc_infineon_init(const struct device *dev)
 	}
 
 	/* Connect to the peripheral clock */
-	status = ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &sdhc_data->clock);
-	if (status != CY_RSLT_SUCCESS) {
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	result = clock_control_on(config->clk_dev, (clock_control_subsys_t)&config->clk_info);
+	if (result < 0) {
+		return result;
+	}
+#else
+	if (ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &sdhc_data->clock) !=
+	    CY_RSLT_SUCCESS) {
 		return -EIO;
 	}
+#endif
 #endif
 
 	k_sem_init(&sdhc_data->thread_lock, 1, 1);
@@ -1093,6 +1111,14 @@ static DEVICE_API(sdhc, sdhc_infineon_api) = {
 #define IRQ_INFO(n)                                                                                \
 	.irq = DT_INST_IRQN_BY_IDX(n, 1), .irq_priority = DT_INST_IRQ_BY_IDX(n, 1, priority)
 
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define IFX_SDHC_CLOCK_GET(n)                                                                      \
+	.clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),                               \
+	.clk_info = IFX_CLK_PERI_DT_INST_SPEC_GET(n),
+#define PERI_INFO(n)
+#define IFX_SDHC_PERI_CLOCK_INIT(n)
+#else
+#define IFX_SDHC_CLOCK_GET(n) .clk_dst = DT_INST_PROP(n, clk_dst),
 #define PERI_INFO(n) .clock_peri_group = DT_PROP_BY_IDX(DT_INST_PHANDLE(n, clocks), peri_group, 1),
 
 #define IFX_SDHC_PERI_CLOCK_INIT(n)                                                                \
@@ -1104,6 +1130,7 @@ static DEVICE_API(sdhc, sdhc_infineon_api) = {
 				DT_INST_PROP_BY_PHANDLE(n, clocks, div_type)),                     \
 	},                                                                                         \
 	PERI_INFO(n)
+#endif
 #elif defined(COMPONENT_CAT1A)
 #define IFX_SDHC_IRQ_INIT(n)                                                                       \
 	void sdhc_infineon_isr_##n(void)                                                           \
@@ -1139,8 +1166,7 @@ static DEVICE_API(sdhc, sdhc_infineon_api) = {
 		.cd_gpio = GPIO_DT_SPEC_INST_GET_OR(n, cd_gpios, {0}),                             \
 		.reg_addr = (SDHC_Type *)DT_INST_REG_ADDR(n),                                      \
 		IRQ_INFO(n),                                                                       \
-		IF_ENABLED(CONFIG_SOC_FAMILY_INFINEON_EDGE,                                        \
-			   (.clk_dst = DT_INST_PROP(n, clk_dst),)) };                              \
+		IF_ENABLED(CONFIG_SOC_FAMILY_INFINEON_EDGE, (IFX_SDHC_CLOCK_GET(n))) };            \
                                                                                                    \
 	static struct sdhc_infineon_data sdhc_infineon_##n##_data = {                              \
 		.power_mode = SDHC_POWER_ON,                                                       \
