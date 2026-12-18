@@ -1,0 +1,15 @@
+/* Bluetooth is not in this image. */
+/ {
+	chosen {
+		/delete-property/ zephyr,bt-hci;
+	};
+};
+
+&uart4 {
+	status = "disabled";
+};
+
+/* Nor is the UART's clock divider this image's to set. */
+&peri0_group1_16_5bit_0 {
+	status = "disabled";
+};

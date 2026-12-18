@@ -1,0 +1,24 @@
+/* For the CM33 image, with no TF-M: what the CM55 image's Wi-Fi takes. The
+ * application subsystem's peripheral clock dividers are one block, and so
+ * are the enables of the peripheral group the SDIO controller is in, so
+ * both images have them. The CM55 image has the SDIO controller. The ports
+ * of its pins and of the chip's enable pins are both images'.
+ */
+&protection {
+	peripherals {
+		clocks-application {
+			infineon,peripherals = <&ppc_peri_pclk1 &ppc_peri1_gr3>;
+			infineon,access = <IFX_ROLE_CM33_S IFX_ROLE_CM55>;
+		};
+
+		cm55-wifi {
+			infineon,peripherals = <&ppc_sdhc0>;
+			infineon,access = <IFX_ROLE_CM55>;
+		};
+
+		wifi-pins {
+			infineon,peripherals = <&ppc_gpio_prt11 &ppc_gpio_prt12 &ppc_gpio_prt21>;
+			infineon,access = <IFX_ROLE_CM33_S IFX_ROLE_CM55>;
+		};
+	};
+};

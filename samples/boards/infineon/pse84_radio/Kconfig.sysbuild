@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+source "share/sysbuild/Kconfig"
+
+config REMOTE_BOARD
+	string
+	default "kit_pse84_eval/pse846gps2dbzc4a/m55" if $(BOARD) = "kit_pse84_eval"
+	default "kit_pse84_ai/pse846gps2dbzc4a/m55" if $(BOARD) = "kit_pse84_ai"
+	help
+	  Board target the CM55 image is built for.
+
+choice RADIO_BT
+	prompt "Core the Bluetooth host runs on"
+	default RADIO_BT_ON_CM33
+
+config RADIO_BT_ON_CM33
+	bool "CM33"
+
+config RADIO_BT_ON_CM55
+	bool "CM55"
+
+config RADIO_BT_OFF
+	bool "Neither"
+
+endchoice
+
+choice RADIO_WIFI
+	prompt "Core the Wi-Fi driver and network stack run on"
+	default RADIO_WIFI_ON_CM55
+
+config RADIO_WIFI_ON_CM33
+	bool "CM33"
+
+config RADIO_WIFI_ON_CM55
+	bool "CM55"
+
+config RADIO_WIFI_OFF
+	bool "Neither"
+
+endchoice

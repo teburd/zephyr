@@ -1,0 +1,26 @@
+/* The board describes Wi-Fi for the CM55 only. The same, for the CM33. */
+&peri1_group2_8bit_0 {
+	clock-div = <2>;
+	status = "okay";
+};
+
+&sdhc0 {
+	pinctrl-0 = <&p21_0_sdhc0_card_cmd &p12_0_sdhc0_clk_card &p12_1_sdhc0_card_dat_3to0
+		     &p12_2_sdhc0_card_dat_3to0 &p12_4_sdhc0_card_dat_3to0
+		     &p12_5_sdhc0_card_dat_3to0>;
+	pinctrl-names = "default";
+	clocks = <&peri1_group2_8bit_0>;
+	bus-width = <4>;
+	max-bus-freq = <50000000>;
+	min-bus-freq = <400000>;
+	power-delay-ms = <1000>;
+	no-1-8-v;
+	status = "okay";
+
+	airoc-wifi {
+		compatible = "infineon,airoc-wifi";
+		wifi-reg-on-gpios = <&gpio_prt11 4 GPIO_ACTIVE_HIGH>;
+		wifi-host-wake-gpios = <&gpio_prt11 6 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+};

@@ -1,0 +1,6 @@
+/* The system clocks are TF-M's: devicetree gives the rate the SDIO
+ * controller's peripheral clock group is fed with, as in the CM55 image.
+ */
+&clk_peri1_group2 {
+	clock-frequency = <100000000>;
+};

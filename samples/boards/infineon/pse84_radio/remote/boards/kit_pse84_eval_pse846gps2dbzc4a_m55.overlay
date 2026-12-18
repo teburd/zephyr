@@ -1,0 +1,53 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	aliases {
+		remote-led = &led_red;
+	};
+};
+
+/* The CM33 image gives this image the mailbox and GPIO port 16 (the user LEDs).
+ * A driver for any other port would fault.
+ */
+&gpio_prt0 { status = "disabled"; };
+&gpio_prt1 { status = "disabled"; };
+&gpio_prt2 { status = "disabled"; };
+&gpio_prt3 { status = "disabled"; };
+&gpio_prt4 { status = "disabled"; };
+&gpio_prt5 { status = "disabled"; };
+&gpio_prt6 { status = "disabled"; };
+&gpio_prt7 { status = "disabled"; };
+&gpio_prt8 { status = "disabled"; };
+&gpio_prt9 { status = "disabled"; };
+&gpio_prt10 { status = "disabled"; };
+&gpio_prt11 { status = "disabled"; };
+&gpio_prt12 { status = "disabled"; };
+&gpio_prt13 { status = "disabled"; };
+&gpio_prt14 { status = "disabled"; };
+&gpio_prt15 { status = "disabled"; };
+&gpio_prt16 { status = "disabled"; };
+&gpio_prt17 { status = "disabled"; };
+&gpio_prt18 { status = "disabled"; };
+&gpio_prt19 { status = "disabled"; };
+&gpio_prt20 { status = "disabled"; };
+&gpio_prt21 { status = "disabled"; };
+
+&gpio_prt16 {
+	status = "okay";
+};
+
+/* The SD card slot is not used, so neither is its controller or its clock
+ * divider.
+ */
+&sdhc1 {
+	status = "disabled";
+};
+
+&peri1_group3_8bit_0 {
+	status = "disabled";
+};

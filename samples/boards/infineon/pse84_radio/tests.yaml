@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  name: PSOC Edge E84 radio placement
+common:
+  sysbuild: true
+  # The radios' firmware is binary blobs of hal_infineon.
+  build_only: true
+  tags:
+    - bluetooth
+    - wifi
+    - ipc
+  platform_allow:
+    - kit_pse84_ai/pse846gps2dbzc4a/m33
+    - kit_pse84_ai/pse846gps2dbzc4a/m33/ns
+
+tests:
+  # Bluetooth in the CM33 image, Wi-Fi in the CM55 image.
+  sample.boards.infineon.pse84_radio: {}
+
+  # Bluetooth in the CM55 image, no Wi-Fi.
+  sample.boards.infineon.pse84_radio.bt_cm55:
+    extra_args:
+      - SB_CONFIG_RADIO_BT_ON_CM55=y
+      - SB_CONFIG_RADIO_WIFI_OFF=y
+
+  # Both radios in the CM55 image.
+  sample.boards.infineon.pse84_radio.both_cm55:
+    extra_args:
+      - SB_CONFIG_RADIO_BT_ON_CM55=y
+      - SB_CONFIG_RADIO_WIFI_ON_CM55=y

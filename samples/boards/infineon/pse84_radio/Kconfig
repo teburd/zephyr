@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+config RADIO_FWD_BT
+	bool "Forward the bt shell command to the CM55 image"
+
+config RADIO_FWD_WIFI
+	bool "Forward the wifi shell command to the CM55 image"
+
+source "Kconfig.zephyr"

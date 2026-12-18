@@ -1,0 +1,23 @@
+/* The crypto block, the random number generator in it included, is not the
+ * CM55 image's: it is TF-M's, or the secure CM33 image's.
+ */
+&mxcrypto_trng {
+	status = "disabled";
+};
+
+&mxcrypto_crypto {
+	status = "disabled";
+};
+
+/* The system clocks are not the CM55 image's either, so it may not ask what
+ * its peripheral clock groups are fed with. These are the rates the CM33
+ * image's board file sets: the Bluetooth UART's group and the SDIO
+ * controller's.
+ */
+&clk_peri0_group1 {
+	clock-frequency = <100000000>;
+};
+
+&clk_peri1_group2 {
+	clock-frequency = <100000000>;
+};

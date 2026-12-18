@@ -1,0 +1,31 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Shared between the CM33 and the CM55 image: the control block the two
+ * keep about the CM55, and the buffers the CM55 image logs through. They are
+ * the last 12 kB of SRAM bank 1, taken off the top of the non-secure CM33
+ * data region. SRAM stays powered while the CM55 is off.
+ */
+
+&m33_data {
+	reg = <0x240bd000 DT_SIZE_K(244)>;
+};
+
+/ {
+	reserved-memory {
+		cm55_control: memory@240fa000 {
+			reg = <0x240fa000 DT_SIZE_K(4)>;
+		};
+
+		ipc_m33_to_m55: memory@240fb000 {
+			reg = <0x240fb000 DT_SIZE_K(4)>;
+		};
+
+		ipc_m55_to_m33: memory@240fc000 {
+			reg = <0x240fc000 DT_SIZE_K(4)>;
+		};
+	};
+};

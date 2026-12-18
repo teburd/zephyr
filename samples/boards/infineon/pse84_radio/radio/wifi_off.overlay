@@ -1,0 +1,9 @@
+/* Wi-Fi is not in this image. */
+&sdhc0 {
+	status = "disabled";
+};
+
+/* Nor is the controller's clock divider this image's to set. */
+&peri1_group2_8bit_0 {
+	status = "disabled";
+};

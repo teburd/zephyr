@@ -1,0 +1,23 @@
+/* For the CM33 image, with no TF-M: what the CM55 image's Bluetooth takes.
+ * The system's peripheral clock dividers are one block, so both images
+ * have it. The CM55 image has the UART. The ports of the UART's pins and
+ * of the chip's enable pins are both images'.
+ */
+&protection {
+	peripherals {
+		clocks-system {
+			infineon,peripherals = <&ppc_peri_pclk0>;
+			infineon,access = <IFX_ROLE_CM33_S IFX_ROLE_CM55>;
+		};
+
+		cm55-bluetooth {
+			infineon,peripherals = <&ppc_scb4>;
+			infineon,access = <IFX_ROLE_CM55>;
+		};
+
+		bluetooth-pins {
+			infineon,peripherals = <&ppc_gpio_prt10 &ppc_gpio_prt11>;
+			infineon,access = <IFX_ROLE_CM33_S IFX_ROLE_CM55>;
+		};
+	};
+};

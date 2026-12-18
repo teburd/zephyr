@@ -1,0 +1,67 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include "../../shared_memory.dtsi"
+
+&ipc_sys {
+	status = "okay";
+};
+
+/ {
+	chosen {
+		zephyr,log-ipc = &ipc0;
+	};
+
+	cm55-agent {
+		compatible = "infineon,pse84-cm55-agent";
+		infineon,control-region = <&cm55_control>;
+		mboxes = <&mbox0 2>;
+		mbox-names = "request";
+	};
+
+	ipc {
+		ipc0: ipc0 {
+			compatible = "zephyr,ipc-icbmsg";
+			tx-region = <&ipc_m55_to_m33>;
+			rx-region = <&ipc_m33_to_m55>;
+			dcache-alignment = <32>;
+			tx-blocks = <16>;
+			rx-blocks = <16>;
+			mboxes = <&mbox0 0>, <&mbox0 1>;
+			mbox-names = "tx", "rx";
+			status = "okay";
+		};
+	};
+
+	mbox0: mbox {
+		compatible = "infineon,mbox";
+		#mbox-cells = <1>;
+		interrupt-parent = <&nvic>;
+
+		/* log tx, log rx, system requests to the cm33 */
+		ipc-configs = <&ipc_sys 5 3>, <&ipc_sys 4 4>, <&ipc_sys 6 5>;
+		interrupts = <28 4>, <29 4>, <30 4>;
+		status = "okay";
+	};
+};
+
+/* The clock dividers of the CM33 image's peripherals, the console's among
+ * them, are that image's to set. A clock device for one here would set it
+ * again.
+ */
+&peri0_group1_16bit_1 {
+	status = "disabled";
+};
+
+&peri0_group1_16bit_3 {
+	status = "disabled";
+};
+
+/* The console is the CM33 image's. */
+&uart2 {
+	status = "disabled";
+};

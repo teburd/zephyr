@@ -1,0 +1,15 @@
+/* Wi-Fi is in this image. The board describes the SDIO controller and the
+ * chip where it has them; the ports of the SDIO pins and of the enable and
+ * wake pins are devices here.
+ */
+&gpio_prt11 {
+	status = "okay";
+};
+
+&gpio_prt12 {
+	status = "okay";
+};
+
+&gpio_prt21 {
+	status = "okay";
+};

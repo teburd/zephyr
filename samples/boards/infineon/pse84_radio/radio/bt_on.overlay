@@ -1,0 +1,10 @@
+/* Bluetooth is in this image. The board describes the UART and the chip;
+ * the ports of the UART's pins and of the enable pin are devices here.
+ */
+&gpio_prt10 {
+	status = "okay";
+};
+
+&gpio_prt11 {
+	status = "okay";
+};
