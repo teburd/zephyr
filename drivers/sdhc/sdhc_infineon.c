@@ -47,6 +47,9 @@
 
 #include "cy_sd_host.h"
 #include "cy_sysclk.h"
+#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#include <infineon_pse84_peri.h>
+#endif
 
 LOG_MODULE_REGISTER(sdhc_infineon, CONFIG_SDHC_LOG_LEVEL);
 
@@ -1038,12 +1041,16 @@ static int sdhc_infineon_init(const struct device *dev)
 	}
 
 #if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+	/* Not Cy_SysClk_PeriGroupSlaveInit(): it looks at the controller's
+	 * high frequency clock first, in system clock registers that may be
+	 * another image's.
+	 */
 	if (config->reg_addr == SDHC0) {
-		Cy_SysClk_PeriGroupSlaveInit(CY_MMIO_SDHC0_PERI_NR, CY_MMIO_SDHC0_GROUP_NR,
-					     CY_MMIO_SDHC0_SLAVE_NR, CY_MMIO_SDHC0_CLK_HF_NR);
+		ifx_peri_slave_enable((uintptr_t)PERI_GR_REG_BASE(CY_MMIO_SDHC0_PERI_NR),
+				      CY_MMIO_SDHC0_GROUP_NR, CY_MMIO_SDHC0_SLAVE_NR);
 	} else if (config->reg_addr == SDHC1) {
-		Cy_SysClk_PeriGroupSlaveInit(CY_MMIO_SDHC1_PERI_NR, CY_MMIO_SDHC1_GROUP_NR,
-					     CY_MMIO_SDHC1_SLAVE_NR, CY_MMIO_SDHC1_CLK_HF_NR);
+		ifx_peri_slave_enable((uintptr_t)PERI_GR_REG_BASE(CY_MMIO_SDHC1_PERI_NR),
+				      CY_MMIO_SDHC1_GROUP_NR, CY_MMIO_SDHC1_SLAVE_NR);
 	}
 
 	/* Connect to the peripheral clock */
