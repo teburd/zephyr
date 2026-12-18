@@ -31,7 +31,9 @@
 #include <zephyr/devicetree.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/drivers/clock_control.h>
 #include <zephyr/drivers/clock_control/clock_control_ifx_cat1.h>
+#include <zephyr/drivers/clock_control/clock_control_ifx.h>
 #include <infineon_autanalog.h>
 
 #include "cy_pdl.h"
@@ -68,6 +70,10 @@ struct dac_ifx_autanalog_config {
 	const struct device *mfd;
 	uint8_t dac_idx;
 	en_clk_dst_t clk_dst;
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	const struct device *clk_dev;
+	struct ifx_clk_peri clk_info;
+#endif
 	uint16_t vref_source;
 	uint16_t lp_div_dac;
 	uint8_t topology;
@@ -90,7 +96,9 @@ struct dac_ifx_autanalog_config {
 struct dac_ifx_autanalog_data {
 	uint8_t resolution;
 	bool channel_setup_done;
+#if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 	struct ifx_cat1_clock clock;
+#endif
 	/* PDL channel config structures for waveform channels (sized per instance) */
 	cy_stc_autanalog_dac_ch_t *pdl_ch_cfg;
 	/* PDL limit config structures (up to 3 limit slots) */
@@ -352,7 +360,13 @@ static int dac_ifx_autanalog_init(const struct device *dev)
 	data->channel_setup_done = false;
 
 	/* Assign the peripheral clock divider to this CTDAC */
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	clk_result = (clock_control_on(cfg->clk_dev, (clock_control_subsys_t)&cfg->clk_info) == 0)
+			     ? CY_RSLT_SUCCESS
+			     : (cy_rslt_t)CY_SYSCLK_BAD_PARAM;
+#else
 	clk_result = ifx_cat1_utils_peri_pclk_assign_divider(cfg->clk_dst, &data->clock);
+#endif
 	if (clk_result != CY_RSLT_SUCCESS) {
 		LOG_ERR("Failed to assign CTDAC%d peripheral clock (err %d)", cfg->dac_idx,
 			(int)clk_result);
@@ -382,7 +396,18 @@ static DEVICE_API(dac, dac_ifx_autanalog_api) = {
 #define IFX_AUTANALOG_CTDAC_IDX(n) \
 	(DT_NODE_CHILD_IDX(DT_DRV_INST(n)) - DT_NODE_CHILD_IDX(DT_NODELABEL(dac0)))
 
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define CTDAC_CLOCK_GET(n)                                                                         \
+	.clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),                               \
+	.clk_info = IFX_CLK_PERI_DT_INST_SPEC_GET(n),
+#else
+#define CTDAC_CLOCK_GET(n)
+#endif
+
 /* Extract peripheral clock divider info from the DTS clocks phandle */
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define CTDAC_PERI_CLOCK_INIT(n)
+#else
 #define CTDAC_PERI_CLOCK_INIT(n)                                                               \
 	.clock = {                                                                                 \
 		.block = IFX_CAT1_PERIPHERAL_GROUP_ADJUST(                                         \
@@ -390,7 +415,8 @@ static DEVICE_API(dac, dac_ifx_autanalog_api) = {
 			DT_PROP_BY_IDX(DT_INST_PHANDLE(n, clocks), peri_group, 1),                 \
 			DT_INST_PROP_BY_PHANDLE(n, clocks, div_type)),                             \
 		.channel = DT_INST_PROP_BY_PHANDLE(n, clocks, channel),                            \
-	}
+	},
+#endif
 
 /*
  * Macros to extract waveform channel child node configurations.
@@ -437,6 +463,7 @@ static DEVICE_API(dac, dac_ifx_autanalog_api) = {
 		.mfd = DEVICE_DT_GET(DT_INST_PARENT(n)),                                           \
 		.dac_idx = IFX_AUTANALOG_CTDAC_IDX(n),                                             \
 		.clk_dst = DT_INST_PROP(n, clk_dst),                                               \
+		CTDAC_CLOCK_GET(n)                                                                 \
 		.vref_source = DT_INST_PROP(n, vref_source),                                       \
 		.lp_div_dac = DT_INST_PROP(n, lp_div_dac),                                         \
 		.topology = DT_INST_PROP(n, topology),                                             \
@@ -460,7 +487,7 @@ static DEVICE_API(dac, dac_ifx_autanalog_api) = {
 		.wf_channels = dac_ifx_autanalog_wf_cfg_##n,                                       \
 	};                                                                                         \
 	static struct dac_ifx_autanalog_data dac_ifx_autanalog_data_##n = {                        \
-		CTDAC_PERI_CLOCK_INIT(n),                                                          \
+		CTDAC_PERI_CLOCK_INIT(n)                                                           \
 		.pdl_ch_cfg = dac_ifx_pdl_ch_cfg_##n,                                              \
 	};                                                                                         \
 	DEVICE_DT_INST_DEFINE(n, &dac_ifx_autanalog_init, NULL, &dac_ifx_autanalog_data_##n,       \
