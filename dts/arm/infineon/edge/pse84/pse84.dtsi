@@ -19,6 +19,23 @@
 	};
 
 	soc {
+		/* Peripheral clock dividers of the system and of the application
+		 * subsystem, a set of them per clock group.
+		 */
+		peri0_pclk: clocks@42040000 {
+			reg = <0x42040000 0x20000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges = <0x0 0x42040000 0x20000>;
+		};
+
+		peri1_pclk: clocks@44040000 {
+			reg = <0x44040000 0x20000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges = <0x0 0x44040000 0x20000>;
+		};
+
 		dma0: dw@42270000 {
 			compatible = "infineon,dma";
 			reg = <0x42270000 0x10000>;

@@ -10,6 +10,8 @@
 #define DIV_16_5_BIT 02
 #define DIV_24_5_BIT 03
 
+#define IFX_PERI_GRP_INST_SEL(grpnum, instnum) (((grpnum) << 8U) | ((instnum) << 16U))
+
 #include <zephyr/dt-bindings/clock/ifx_clock_source_common.h>
 #include <zephyr/dt-bindings/clock/ifx_clock_source_pse8xx.h>
 
@@ -294,10 +296,16 @@
 		source-path = <IFX_CLK_HF_IN_CLKPATH0>;
 		status = "disabled";
 	};
+};
 
-	peri0: peri0 {
-		/* Peripheral 0, Clock Group 1 */
-		/* 8-bit */
+/* The dividers of a peripheral clock group divide one high frequency clock. */
+&peri0_pclk {
+	clk_peri0_group1: clock-controller@2000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x2000 0x2000>;
+		clocks = <&clk_hf10>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(1, 0)>;
+
 		peri0_group1_8bit_0: peri0_group1_8bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -348,7 +356,6 @@
 			status = "disabled";
 		};
 
-		/* 16-bit */
 		peri0_group1_16bit_0: peri0_group1_16bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -389,7 +396,6 @@
 			status = "disabled";
 		};
 
-		/* 16.5-bit */
 		peri0_group1_16_5bit_0: peri0_group1_16_5bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -410,7 +416,6 @@
 			status = "disabled";
 		};
 
-		/* 24.5-bit */
 		peri0_group1_24_5bit_0: peri0_group1_24_5bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -420,9 +425,14 @@
 			clock-div = <1>;
 			status = "disabled";
 		};
+	};
 
-		/* Peripheral 0, Clock Group 2 */
-		/* 8-bit */
+	clk_peri0_group2: clock-controller@4000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x4000 0x2000>;
+		clocks = <&clk_hf9>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(2, 0)>;
+
 		peri0_group2_8bit_0: peri0_group2_8bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -462,9 +472,14 @@
 			clock-div = <1>;
 			status = "disabled";
 		};
+	};
 
-		/* Peripheral 0, Clock Group 3 */
-		/* 8-bit */
+	clk_peri0_group3: clock-controller@6000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x6000 0x2000>;
+		clocks = <&clk_hf5>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(3, 0)>;
+
 		peri0_group3_8bit_0: peri0_group3_8bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -474,9 +489,14 @@
 			clock-div = <1>;
 			status = "disabled";
 		};
+	};
 
-		/* Peripheral 0, Clock Group 4 */
-		/* 8-bit */
+	clk_peri0_group4: clock-controller@8000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x8000 0x2000>;
+		clocks = <&clk_hf6>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(4, 0)>;
+
 		peri0_group4_8bit_0: peri0_group4_8bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -486,9 +506,14 @@
 			clock-div = <1>;
 			status = "disabled";
 		};
+	};
 
-		/* Peripheral 0, Clock Group 7 */
-		/* 16.5-bit */
+	clk_peri0_group7: clock-controller@e000 {
+		compatible = "infineon,peri-clk";
+		reg = <0xe000 0x2000>;
+		clocks = <&clk_hf1>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(7, 0)>;
+
 		peri0_group7_16_5bit_0: peri0_group7_16_5bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -498,9 +523,14 @@
 			clock-div = <1>;
 			status = "disabled";
 		};
+	};
 
-		/* Peripheral 0, Clock Group 8 */
-		/* 16-bit */
+	clk_peri0_group8: clock-controller@10000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x10000 0x2000>;
+		clocks = <&clk_hf11>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(8, 0)>;
+
 		peri0_group8_16bit_0: peri0_group8_16bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -510,9 +540,14 @@
 			clock-div = <1>;
 			status = "disabled";
 		};
+	};
 
-		/* Peripheral 0, Clock Group 9 */
-		/* 8-bit */
+	clk_peri0_group9: clock-controller@12000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x12000 0x2000>;
+		clocks = <&clk_hf13>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(9, 0)>;
+
 		peri0_group9_8bit_0: peri0_group9_8bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -523,10 +558,15 @@
 			status = "disabled";
 		};
 	};
+};
 
-	peri1: peri1 {
-		/* Peripheral 1, Clock Group 1 */
-		/* 16.5-bit */
+&peri1_pclk {
+	clk_peri1_group1: clock-controller@2000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x2000 0x2000>;
+		clocks = <&clk_hf7>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(1, 1)>;
+
 		peri1_group1_16_5bit_0: peri1_group1_16_5bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -556,9 +596,14 @@
 			clock-div = <1>;
 			status = "disabled";
 		};
+	};
 
-		/* Peripheral 1, Clock Group 2 */
-		/* 8-bit */
+	clk_peri1_group2: clock-controller@4000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x4000 0x2000>;
+		clocks = <&clk_hf5>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(2, 1)>;
+
 		peri1_group2_8bit_0: peri1_group2_8bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
@@ -568,9 +613,14 @@
 			clock-div = <1>;
 			status = "disabled";
 		};
+	};
 
-		/* Peripheral 1, Clock Group 3 */
-		/* 8-bit */
+	clk_peri1_group3: clock-controller@6000 {
+		compatible = "infineon,peri-clk";
+		reg = <0x6000 0x2000>;
+		clocks = <&clk_hf6>;
+		ifx,peri-clk-inst = <IFX_PERI_GRP_INST_SEL(3, 1)>;
+
 		peri1_group3_8bit_0: peri1_group3_8bit_0 {
 			compatible = "infineon,peri-div";
 			#clock-cells = <0>;
