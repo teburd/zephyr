@@ -9,6 +9,19 @@ compatible: "infineon,peri-clk"
 include: [base.yaml]
 
 properties:
+  reg:
+    description: |
+      The registers of the group: its divider command, clock control and
+      divider control registers. With it the driver writes them itself.
+      Without it they are reached through the vendor library.
+
+  clock-frequency:
+    type: int
+    description: |
+      Rate in Hz of the clock the group's dividers divide. For an image
+      that may not read the system clock registers, because another image
+      owns the clocks. Without it the driver asks the clock system.
+
   clocks:
     type: phandle-array
     required: true
