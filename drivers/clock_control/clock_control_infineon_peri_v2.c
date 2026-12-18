@@ -16,6 +16,10 @@
 
 #include <cy_sysclk.h>
 
+#if defined(CONFIG_INFINEON_PSE84_PROTECTION)
+#include <infineon_pse84_alias.h>
+#endif
+
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(infineon_peri_v2, CONFIG_CLOCK_CONTROL_LOG_LEVEL);
 
@@ -55,6 +59,7 @@ LOG_MODULE_REGISTER(infineon_peri_v2, CONFIG_CLOCK_CONTROL_LOG_LEVEL);
 
 #define IFX_PCLK_PERI_NUM              GENMASK(7, 0)
 #define IFX_PCLK_GROUP_INST            GENMASK(23, 8)
+#define IFX_PCLK_INST                  GENMASK(23, 16)
 
 struct ifx_peri_div_info {
 	uint32_t clock_div;
@@ -101,7 +106,14 @@ static uint32_t div_int_mask(uint8_t type)
 
 static inline uintptr_t ifx_peri_regs(const struct ifx_peri_config *cfg)
 {
+#if defined(CONFIG_INFINEON_PSE84_PROTECTION)
+	/* The divider block of a PERI instance that is opened to the other
+	 * image answers this one at its non-secure address.
+	 */
+	return ifx_pse84_pclk_addr(FIELD_GET(IFX_PCLK_INST, cfg->peri_clk_inst), cfg->base);
+#else
 	return cfg->base;
+#endif
 }
 #endif
 

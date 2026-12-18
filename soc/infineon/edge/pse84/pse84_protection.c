@@ -15,7 +15,10 @@
 #include <zephyr/sys/sys_io.h>
 #include <zephyr/sys/util.h>
 
+#include <zephyr/dt-bindings/misc/infineon-pse84-ppc.h>
 #include <zephyr/dt-bindings/misc/infineon-pse84-protection.h>
+
+#include "infineon_pse84_alias.h"
 
 #include <ifx_se_platform.h>
 
@@ -451,6 +454,28 @@ static int ppc_region_apply(uintptr_t ppc, uint32_t region, uint32_t pc_mask, bo
 	return 0;
 }
 
+/* The clock blocks images may share, and whether each is open now: see
+ * infineon_pse84_alias.h.
+ */
+uint8_t ifx_pse84_pclk_ns;
+uint8_t ifx_pse84_group_ns[2];
+
+#define PPC_IS_1(ppc) ((ppc) == DT_REG_ADDR(DT_NODELABEL(ppc1)))
+
+static void shared_clock_note(uintptr_t ppc, uint32_t region, bool non_secure)
+{
+	uint32_t inst = PPC_IS_1(ppc) ? 1U : 0U;
+	uint32_t pclk = (inst == 1U) ? IFX_PPC1_PERI_PCLK1_MAIN : IFX_PPC0_PERI_PCLK0_MAIN;
+	uint32_t group0 = (inst == 1U) ? IFX_PPC1_GR0_GROUP : IFX_PPC0_GR0_GROUP;
+	uint32_t groups = (inst == 1U) ? 5U : 6U;
+
+	if (region == pclk) {
+		WRITE_BIT(ifx_pse84_pclk_ns, inst, non_secure);
+	} else if ((region >= group0) && (region < (group0 + groups))) {
+		WRITE_BIT(ifx_pse84_group_ns[inst], region - group0, non_secure);
+	}
+}
+
 static int ppc_apply(const struct ppc_row *r, unsigned int *regions)
 {
 	uint32_t pc_mask = 0U;
@@ -479,6 +504,7 @@ static int ppc_apply(const struct ppc_row *r, unsigned int *regions)
 			first_error = (first_error == 0) ? ret : first_error;
 			continue;
 		}
+		shared_clock_note(r->ppc, region, non_secure);
 		(*regions)++;
 	}
 
@@ -545,6 +571,12 @@ static int protection_pm_action(const struct device *dev, enum pm_device_action 
 	case PM_DEVICE_ACTION_TURN_ON:
 		return protection_apply(true);
 	case PM_DEVICE_ACTION_TURN_OFF:
+		/* The application subsystem's controller comes back as boot
+		 * code left it, its clock blocks secure.
+		 */
+		WRITE_BIT(ifx_pse84_pclk_ns, 1, false);
+		ifx_pse84_group_ns[1] = 0U;
+		return 0;
 	case PM_DEVICE_ACTION_RESUME:
 	case PM_DEVICE_ACTION_SUSPEND:
 		return 0;
