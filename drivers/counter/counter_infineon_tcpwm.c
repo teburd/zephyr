@@ -187,8 +187,15 @@ static int ifx_tcpwm_counter_init(const struct device *dev)
 	Cy_TCPWM_Counter_DeInit(config->reg_base, config->index, &counter_config);
 #if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 	uint32_t freq = config->frequency;
-	int ret = clock_control_set_rate(config->clk_dev, (clock_control_subsys_t)&data->clock,
-					 &freq);
+	int ret;
+
+	/* With no frequency asked for, the divider runs as devicetree set it. */
+	if (freq == 0U) {
+		ret = clock_control_on(config->clk_dev, (clock_control_subsys_t)&data->clock);
+	} else {
+		ret = clock_control_set_rate(config->clk_dev,
+					     (clock_control_subsys_t)&data->clock, &freq);
+	}
 
 	if (ret < 0) {
 		return ret;
@@ -605,7 +612,7 @@ static DEVICE_API(counter, counter_api) = {
 #define COUNTER_PERI_CLOCK_INSTANCE(n)
 #endif
 
-#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2) && defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 #define COUNTER_PERI_CLOCK_INIT(n)                                                                 \
 	.clock = {                                                                                 \
 		.block = IFX_CAT1_PERIPHERAL_GROUP_ADJUST(                                         \
@@ -635,9 +642,11 @@ static DEVICE_API(counter, counter_api) = {
 	.clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),                               \
 	.frequency = DT_PROP_OR(DT_INST_PARENT(n), clock_frequency, 0),
 #define COUNTER_CLOCK_FREQ_ASSERT(n)                                                               \
-	BUILD_ASSERT(DT_NODE_HAS_PROP(DT_INST_PARENT(n), clock_frequency),                         \
-		     "clock-frequency is required on the parent TCPWM node when "                  \
-		     "CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2 is enabled");
+	BUILD_ASSERT(DT_NODE_HAS_PROP(DT_INST_PARENT(n), clock_frequency) ||                       \
+			     DT_NODE_HAS_PROP(DT_INST_CLOCKS_CTLR(n), clock_div),                  \
+		     "clock-frequency on the parent TCPWM node or clock-div on its "               \
+		     "divider is required when CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2 is "         \
+		     "enabled");
 DT_INST_FOREACH_STATUS_OKAY(COUNTER_CLOCK_FREQ_ASSERT)
 #else
 #define CLOCK_GET(n)
