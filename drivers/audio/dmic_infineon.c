@@ -9,7 +9,9 @@
 
 #include <zephyr/audio/dmic.h>
 #include <zephyr/drivers/pinctrl.h>
+#include <zephyr/drivers/clock_control.h>
 #include <zephyr/drivers/clock_control/clock_control_ifx_cat1.h>
+#include <zephyr/drivers/clock_control/clock_control_ifx.h>
 #include <zephyr/dt-bindings/clock/ifx_clock_source_common.h>
 #include <zephyr/irq.h>
 #include <zephyr/drivers/dma.h>
@@ -38,6 +40,10 @@ struct ifx_dmic_config {
 	PDM_Type *reg_addr;
 	const struct pinctrl_dev_config *pcfg;
 	uint32_t clk_dst;
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	const struct device *clk_dev;
+	struct ifx_clk_peri clk_info;
+#endif
 	/* irq_nums[] indexed by PDM channel number */
 	uint32_t irq_nums[PDM_PCM_MAX_CHANNELS];
 	void (*irq_config_func)(const struct device *dev);
@@ -57,7 +63,9 @@ struct ifx_dmic_data {
 	cy_stc_pdm_pcm_config_v2_t pdm_pcm_cfg;
 	/* pdm_pcm_ch_cfg[] indexed by PDM channel number */
 	cy_stc_pdm_pcm_channel_config_t pdm_pcm_ch_cfg[PDM_PCM_MAX_CHANNELS];
+#if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 	struct ifx_cat1_clock clock;
+#endif
 	struct dma_channel dma_rx;
 	enum dmic_state state;
 	struct k_mem_slab *mem_slab;
@@ -349,8 +357,16 @@ static int ifx_dmic_configure(const struct device *dev, struct dmic_cfg *cfg)
 	}
 
 	/* calculate the clock divider needed to produce the desired sample rate */
-	uint32_t peri_freq =
-		ifx_cat1_utils_peri_pclk_get_frequency(PCLK_PDM0_CLK_IF_SRSS, &data->clock);
+	uint32_t peri_freq;
+
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	if (clock_control_get_rate(config->clk_dev, (clock_control_subsys_t)&config->clk_info,
+				   &peri_freq) < 0) {
+		return -EIO;
+	}
+#else
+	peri_freq = ifx_cat1_utils_peri_pclk_get_frequency(PCLK_PDM0_CLK_IF_SRSS, &data->clock);
+#endif
 
 	/* The PDM clock to PCM sample rate ratio (oversampling) is determined by the
 	 * CIC, FIR0, and FIR1 decimation configured for the first requested channel.
@@ -616,7 +632,6 @@ static int dmic_init(const struct device *dev)
 	const struct ifx_dmic_config *const config = dev->config;
 	struct dma_channel *dma_ch = &data->dma_rx;
 	int ret = 0;
-	cy_rslt_t status;
 
 	/* Configure dt provided device signals when available */
 	ret = pinctrl_apply_state(config->pcfg, PINCTRL_STATE_DEFAULT);
@@ -625,9 +640,14 @@ static int dmic_init(const struct device *dev)
 	}
 
 	/* Connect PDM to the configured peripheral clock */
-	status = ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &data->clock);
-	if (status != CY_RSLT_SUCCESS) {
-		return -EIO;
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	ret = clock_control_on(config->clk_dev, (clock_control_subsys_t)&config->clk_info);
+#else
+	ret = (ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &data->clock) ==
+	       CY_RSLT_SUCCESS) ? 0 : -EIO;
+#endif
+	if (ret < 0) {
+		return ret;
 	}
 
 	/* Apply initial DMA controller configuration */
@@ -787,6 +807,17 @@ static DEVICE_API(dmic, dmic_ops) = {
 	.read = ifx_dmic_read,
 };
 
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define DMIC_CLOCK_GET(n)                                                                    \
+	.clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),                               \
+	.clk_info = IFX_CLK_PERI_DT_INST_SPEC_GET(n),
+#else
+#define DMIC_CLOCK_GET(n)
+#endif
+
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define DMIC_PERI_CLOCK_INFO(n)
+#else
 #define DMIC_PERI_CLOCK_INFO(n)                                                                    \
 	.clock = {                                                                                 \
 		.block = IFX_CAT1_PERIPHERAL_GROUP_ADJUST(                                         \
@@ -795,6 +826,7 @@ static DEVICE_API(dmic, dmic_ops) = {
 			DT_INST_PROP_BY_PHANDLE(n, clocks, div_type)),                             \
 		.channel = DT_INST_PROP_BY_PHANDLE(n, clocks, channel),                            \
 	},
+#endif
 
 #define DMIC_DMA_CHANNEL_INIT(index)                                                               \
 	.dev_dma = DEVICE_DT_GET(DT_INST_DMAS_CTLR_BY_NAME(index, rx)),                            \
@@ -871,6 +903,7 @@ static DEVICE_API(dmic, dmic_ops) = {
 		.reg_addr = (PDM_Type *)DT_INST_REG_ADDR(index),                                   \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(index),                                     \
 		.clk_dst = DT_INST_PROP(index, clk_dst),                                           \
+		DMIC_CLOCK_GET(index)                                                              \
 		.irq_nums = {DT_INST_IRQ_BY_IDX(index, 0, irq), DT_INST_IRQ_BY_IDX(index, 1, irq), \
 			     DT_INST_IRQ_BY_IDX(index, 2, irq), DT_INST_IRQ_BY_IDX(index, 3, irq), \
 			     DT_INST_IRQ_BY_IDX(index, 4, irq),                                    \
