@@ -16,7 +16,9 @@ LOG_MODULE_REGISTER(cat1_spi, CONFIG_SPI_LOG_LEVEL);
 
 #include <zephyr/drivers/pinctrl.h>
 #include <zephyr/drivers/spi.h>
+#include <zephyr/drivers/clock_control.h>
 #include <zephyr/drivers/clock_control/clock_control_ifx_cat1.h>
+#include <zephyr/drivers/clock_control/clock_control_ifx.h>
 #include <zephyr/dt-bindings/clock/ifx_clock_source_common.h>
 #include <zephyr/kernel.h>
 #include <zephyr/pm/device.h>
@@ -76,6 +78,10 @@ struct ifx_cat1_spi_config {
 	cy_stc_scb_spi_config_t scb_spi_config;
 	cy_cb_scb_spi_handle_events_t spi_handle_events_func;
 	en_clk_dst_t clk_dst;
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	const struct device *clk_dev;
+	struct ifx_clk_peri clk_info;
+#endif
 
 	uint32_t irq_num;
 	void (*irq_config_func)(const struct device *dev);
@@ -109,12 +115,14 @@ struct ifx_cat1_spi_data {
 	struct ifx_cat1_dma_stream dma_tx;
 #endif
 
+#if !defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
 #if defined(COMPONENT_CAT1B) || defined(COMPONENT_CAT1C) || defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 	uint8_t clock_peri_group;
 #endif
+	struct ifx_cat1_clock clock;
+#endif /* !CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2 */
 
 	struct ifx_cat1_resource_inst resource;
-	struct ifx_cat1_clock clock;
 	cy_en_scb_spi_sclk_mode_t clk_mode;
 	uint8_t data_bits;
 	bool is_peripheral;
@@ -767,21 +775,35 @@ static int ifx_cat1_spi_deinit(const struct device *dev)
 }
 #endif /* CONFIG_DEVICE_DEINIT_SUPPORT */
 
+/* Connects this SCB to its peripheral clock divider. */
+static int ifx_cat1_spi_clock_connect(const struct device *dev)
+{
+	const struct ifx_cat1_spi_config *const config = dev->config;
+
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+	return clock_control_on(config->clk_dev, (clock_control_subsys_t)&config->clk_info);
+#else
+	struct ifx_cat1_spi_data *const data = dev->data;
+
+	return (ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &data->clock) ==
+		CY_RSLT_SUCCESS) ? 0 : -EIO;
+#endif
+}
+
 static int ifx_cat1_spi_init(const struct device *dev)
 {
 	struct ifx_cat1_spi_data *const data = dev->data;
 	const struct ifx_cat1_spi_config *const config = dev->config;
 	int ret;
-	cy_rslt_t result;
 
 	/* Dedicate SCB HW resource */
 	data->resource.type = IFX_RSC_SCB;
 	data->resource.block_num = ifx_get_hw_block_num(config->reg_addr);
 
 	/* Connect this SCB to the peripheral clock */
-	result = ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &data->clock);
-	if (result != CY_RSLT_SUCCESS) {
-		return -EIO;
+	ret = ifx_cat1_spi_clock_connect(dev);
+	if (ret < 0) {
+		return ret;
 	}
 
 #ifdef CONFIG_SPI_INFINEON_DMA
@@ -895,7 +917,6 @@ static int ifx_cat1_spi_pm_action(const struct device *dev, enum pm_device_actio
 #if defined(CONFIG_PM_S2RAM) || defined(CONFIG_PM_DEVICE_POWER_DOMAIN)
 	case PM_DEVICE_ACTION_TURN_ON: {
 		/* Power was lost: rebuild the SCB from scratch. */
-		cy_rslt_t result;
 		int ret;
 
 		ret = pinctrl_apply_state(config->pcfg, PINCTRL_STATE_DEFAULT);
@@ -903,9 +924,9 @@ static int ifx_cat1_spi_pm_action(const struct device *dev, enum pm_device_actio
 			return ret;
 		}
 
-		result = ifx_cat1_utils_peri_pclk_assign_divider(config->clk_dst, &data->clock);
-		if (result != CY_RSLT_SUCCESS) {
-			return -EIO;
+		ret = ifx_cat1_spi_clock_connect(dev);
+		if (ret < 0) {
+			return ret;
 		}
 
 		ret = spi_context_cs_configure_all(&data->ctx);
@@ -964,7 +985,10 @@ static int ifx_cat1_spi_pm_action(const struct device *dev, enum pm_device_actio
 #define SPI_DMA_CHANNEL(index, dir, ch_dir, src_data_size, dst_data_size)
 #endif
 
-#if defined(COMPONENT_CAT1B) || defined(COMPONENT_CAT1C) || defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define PERI_INFO(n)
+#elif defined(COMPONENT_CAT1B) || defined(COMPONENT_CAT1C) ||                                      \
+	defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 #define PERI_INFO(n) .clock_peri_group = DT_PROP_BY_IDX(DT_INST_PHANDLE(n, clocks), peri_group, 1),
 #else
 #define PERI_INFO(n)
@@ -977,7 +1001,17 @@ static int ifx_cat1_spi_pm_action(const struct device *dev, enum pm_device_actio
 #define EN_XFER_SEPARATION enableTransferSeperation
 #endif
 
-#if defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define SPI_CLOCK_GET(n)                                                                           \
+	.clk_dev = DEVICE_DT_GET(DT_PARENT(DT_INST_CLOCKS_CTLR(n))),                               \
+	.clk_info = IFX_SCB_INST_CLK_PERI_SPEC(n),
+#else
+#define SPI_CLOCK_GET(n)
+#endif
+
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+#define SPI_PERI_CLOCK_INIT(n)
+#elif defined(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 #define SPI_PERI_CLOCK_INIT(n)                                                                     \
 	.clock =                                                                                   \
 		{                                                                                  \
@@ -1056,6 +1090,7 @@ static int ifx_cat1_spi_pm_action(const struct device *dev, enum pm_device_actio
 				 DT_INST_PROP_OR(n, master_slave_int_enable_mask, 0)},             \
                                                                                                    \
 		.clk_dst = IFX_SCB_INST_CLK_DST(n),                                                \
+		SPI_CLOCK_GET(n)                                                                   \
 		.irq_num = IFX_SCB_INST_IRQN(n),                                                   \
 		.irq_config_func = ifx_cat1_spi_irq_config_func_##t##_##n,                         \
                                                                                                    \
@@ -1225,6 +1260,73 @@ void ifx_cat1_spi_register_callback(const struct device *dev,
 	data->irq_cause = 0;
 }
 
+#if defined(CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2)
+/* Asks the clock driver for the rate and reads back what the divider gives. */
+static int ifx_cat1_spi_clock_rate(const struct device *dev, uint32_t *rate)
+{
+	const struct ifx_cat1_spi_config *const config = dev->config;
+	int ret;
+
+	ret = clock_control_set_rate(config->clk_dev, (clock_control_subsys_t)&config->clk_info,
+				     rate);
+	if (ret < 0) {
+		return ret;
+	}
+
+	return clock_control_get_rate(config->clk_dev, (clock_control_subsys_t)&config->clk_info,
+				      rate);
+}
+
+static cy_rslt_t ifx_cat1_spi_int_frequency(const struct device *dev, uint32_t hz,
+					    uint8_t *over_sample_val)
+{
+	struct ifx_cat1_spi_data *const data = dev->data;
+	uint32_t last_diff = UINT32_MAX;
+	uint32_t rate;
+
+	if (data->is_peripheral) {
+		/* Half the period in us; see the other variant of this function. */
+		cy_float32_t desired_period_us_divided = 5e5f * (1 / (cy_float32_t)hz);
+
+		/* The divider is rounded down, so the rate is not below this. */
+		rate = (uint32_t)(3e6f / (desired_period_us_divided - 36.66f / 1e3f));
+
+		return (ifx_cat1_spi_clock_rate(dev, &rate) == 0) ? CY_RSLT_SUCCESS
+								  : IFX_SPI_RSLT_CLOCK_ERROR;
+	}
+
+	*over_sample_val = 0U;
+	for (uint8_t oversample = IFX_SPI_OVERSAMPLE_MIN; oversample <= IFX_SPI_OVERSAMPLE_MAX;
+	     oversample++) {
+		uint32_t diff;
+
+		rate = hz * oversample;
+		if (ifx_cat1_spi_clock_rate(dev, &rate) != 0) {
+			/* Faster than the divider's source */
+			continue;
+		}
+
+		diff = (rate > (hz * oversample)) ? (rate - (hz * oversample))
+						  : ((hz * oversample) - rate);
+		if (diff < last_diff) {
+			last_diff = diff;
+			*over_sample_val = oversample;
+			if (diff == 0U) {
+				return CY_RSLT_SUCCESS;
+			}
+		}
+	}
+
+	if (*over_sample_val == 0U) {
+		return IFX_SPI_RSLT_CLOCK_ERROR;
+	}
+
+	rate = hz * *over_sample_val;
+
+	return (ifx_cat1_spi_clock_rate(dev, &rate) == 0) ? CY_RSLT_SUCCESS
+							  : IFX_SPI_RSLT_CLOCK_ERROR;
+}
+#else
 static cy_rslt_t ifx_cat1_spi_int_frequency(const struct device *dev, uint32_t hz,
 					    uint8_t *over_sample_val)
 {
@@ -1314,6 +1416,8 @@ static cy_rslt_t ifx_cat1_spi_int_frequency(const struct device *dev, uint32_t h
 
 	return result;
 }
+
+#endif /* CONFIG_CLOCK_CONTROL_IFX_PERI_CLOCK_V2 */
 
 cy_rslt_t spi_set_frequency(const struct device *dev, uint32_t hz)
 {
